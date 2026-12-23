@@ -1,6 +1,6 @@
 <title>Trunk memory trainer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="A phone-sized study app. You recall flashcards that come back on a spaced schedule, name circuit diagrams, solve Kirchhoff current and voltage law problems, explore two-op-amp circuits from everyday gadgets, and name points on the unit circle. Always dark: deep violet with yellow buttons and a big violet elephant, clouds and colorful shapes. Also known as spaced repetition, flashcards, circuit practice or a study game.">
+<meta name="claude:search" content="A phone-sized study app. You recall flashcards that come back on a spaced schedule, name circuit diagrams, solve Kirchhoff current and voltage law problems, explore two-op-amp circuits from everyday gadgets, practice logic gates and truth tables, and name points on the unit circle. Always dark: deep violet with yellow buttons and a big violet elephant, clouds and colorful shapes. Also known as spaced repetition, flashcards, circuit practice or a study game.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--sun:light-dark(#ffc917,#241a4d);--bg:light-dark(#fff,#150f30);--ink:light-dark(#1b1436,#fff6d9);--soft:light-dark(#fff1bd,#30245f);--pop:light-dark(#4a2bff,#ffc917);--onpop:light-dark(#fff,#1b1436);--bad:light-dark(#b3123f,#ff9db5)}
@@ -62,6 +62,11 @@ input[type=text]{display:block;width:100%;margin-top:6px;font:400 17px Rubik,sys
 .dia text{fill:var(--ink);font:500 15px Rubik,system-ui,sans-serif}
 .dia .hot path{stroke:var(--pop);stroke-width:4}.dia [data-u] text{font-weight:700;font-size:17px}
 .one{display:grid;gap:10px}.one button{background:var(--bg);text-align:left}
+.dia .lit path{stroke:var(--pop);stroke-width:4}.dia .lamp{fill:var(--bg)}.dia .lamp.on{fill:#ffc917}.dia .ray{stroke:#ffc917;stroke-width:4}.dia .lamp.on+path{stroke:#1b1436}
+.tt{border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:17px}.tt th,.tt td{padding:5px 22px;text-align:center;border-bottom:2px solid var(--soft)}.tt td:last-child,.tt th:last-child{color:var(--pop);font-weight:700}.tt tr:last-child td{border:0}
+.big-tt{width:100%;background:var(--bg);border-radius:26px;font-size:22px;margin-bottom:14px}.big-tt th,.big-tt td{padding:9px}
+.two .bit01{font-size:30px;font-weight:700;min-height:76px}
+.sw{display:flex;gap:10px;margin-bottom:12px}.sw button{flex:1;padding:10px 4px;min-height:64px;font-size:22px;background:var(--bg)}.sw [aria-pressed=true]{background:#5b3dff}
 .dia .ask{fill:var(--pop);font-weight:700}
 .num{display:flex;gap:10px;align-items:center}.num input[type=text]{margin:0;flex:1}.num span{font-weight:500}
 #kh{margin-top:12px}.why ol{margin:0 0 10px;padding-left:22px;font-weight:500}.why li{padding:3px 0}
@@ -143,7 +148,7 @@ const GAPS=[1,3,7,14,30,60], KEY='trunk1', $=s=>document.querySelector(s), app=$
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const day=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-let S={p:{},mine:[],off:[],uc:0,cb:0,kb:0,rl:0,rs:{}},live=0,timers=[],run=null;
+let S={p:{},mine:[],off:[],uc:0,cb:0,kb:0,rl:0,rs:{},lg:0},live=0,timers=[],run=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const cards=()=>[...DECKS.flatMap(d=>d.cards.map(c=>({id:d.id+':'+c[0],deck:d.id,name:d.name,q:c[0],a:c[1]}))),...S.mine.map(c=>({...c,deck:'mine',name:'My cards'}))].filter(c=>!S.off.includes(c.deck));
@@ -179,7 +184,7 @@ const D_HERO=deco(['cloud',PK,'width:104px;right:16px;bottom:252px','bob'],['clo
  D_CARDS=deco(['cloud',VI,'width:100px;right:-14px;top:12px','bob'],['spark',GO,'width:20px;right:98px;top:62px'],['ring',PK,'width:32px;left:-22px;top:52%']),
  D_FOOT=deco(['spark',PK,'width:22px;right:26px;top:62px'],['cloud',BL,'width:180px;right:-30px;bottom:-14px','bob b2'],['cloud',PK,'width:170px;left:-34px;bottom:-12px','bob'],['cloud',VI,'width:190px;left:calc(50% - 95px);bottom:-34px'],['spark',GO,'width:26px;left:46%;bottom:98px'],['dots',TE,'width:30px;right:22%;bottom:104px'],['ring',MG,'width:26px;left:20%;bottom:102px']),
  D_STAGE=deco(['cloud',BL,'width:120px;left:-26px;bottom:-8px','bob'],['cloud',PK,'width:140px;right:-28px;bottom:-14px','bob b2'],['spark',GO,'width:22px;left:34%;bottom:44px'],['tri',TE,'width:20px;left:52%;bottom:18px'],['dots',VI,'width:28px;right:29%;bottom:50px']);
-const PIP=[['spark',PK],['wave',TE],['dots',GO],['spark',BL]].map(([k,c],i)=>bit(k,c,`width:${k==='wave'?54:24}px;right:104px;bottom:14px`));
+const PIP=[['spark',PK],['wave',TE],['dots',GO],['spark',BL],['ring',MG]].map(([k,c],i)=>bit(k,c,`width:${k==='wave'?54:24}px;right:104px;bottom:14px`));
 const stage=(l,r,h)=>{app.innerHTML=`<section class="band sun stage">${D_STAGE}<div class="in"><div class="top"><button class="link" data-do="home">Leave</button><span>${l}</span><span id="r">${r}</span></div>${h}</div></section>`};
 const halt=()=>{live++;timers.forEach(clearTimeout);timers=[]};
 const PEANUT='<svg viewBox="0 0 110 170" style="STYLE"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="6" stroke-linecap="round"/></svg>';
@@ -220,11 +225,12 @@ function home(){
  <div class="game"><div><h3>Name that circuit</h3><p>See a diagram and name it. Miss one and it explains the circuit.</p><small>${S.cb?`Best: ${S.cb} of ${CIR.length}`:'Not played yet'}</small></div><button class="go" data-do="diagram">Play</button>${PIP[0]}</div>
  <div class="game"><div><h3>Kirchhoff workout</h3><p>Use KCL and KVL to work out currents and voltages. New numbers every round.</p><small>${S.kb?`Best: ${S.kb} of ${KP.length}`:'Not played yet'}</small></div><button class="go" data-do="kirchhoff">Play</button>${PIP[1]}</div>
  <div class="game"><div><h3>Real circuits</h3><p>Two op amps inside everyday gadgets. Work out what each one does and what comes out.</p><small>${S.rl?`Best: ${S.rl} of 12`:'Not played yet'}</small></div><button class="go" data-do="real">Play</button>${PIP[2]}</div>
+ <div class="game"><div><h3>Logic gates</h3><p>Name the gates, trace the ones and zeros, and light the lamp.</p><small>${S.lg?`Best: ${S.lg} of 10`:'Not played yet'}</small></div><button class="go" data-do="logic">Play</button>${PIP[4]}</div>
  <div class="game"><div><h3>Unit circle dash</h3><p>Name every point on the circle. Take your time.</p><small>${S.uc?`Best: ${S.uc} of ${PTS.length}`:'Not played yet'}</small></div><button class="go" data-do="circle">Play</button>${PIP[3]}</div>
 </details></div></section>
  <section class="band foot">${D_FOOT}<div class="in"><h2>What the research supports</h2>
  <p><b>Card recall: strong.</b> A review of ten study methods rated self-testing and spreading practice out as the two most useful. <a href="https://doi.org/10.1177/1529100612453266">Dunlosky and others, 2013</a></p>
- <p><b>Name that circuit, Kirchhoff workout, Real circuits and Unit circle dash: partly.</b> All four are self-testing, which is well supported, but these exact games haven't been studied.</p>
+ <p><b>The games: partly.</b> They are all self-testing, which is well supported, but these exact games haven't been studied.</p>
  <p>Progress is saved only in this browser on this device.</p></div></section>`;
 }
 function recall(){const q=queue();if(!q.length)return go('home');run={q,i:0,ok:0,seen:new Set,undo:null};ask()}
@@ -442,18 +448,93 @@ function duoCheck(){
  $('#kh').textContent=`Not yet. ${p.hint}`;$('#kv').select();
 }
 function duoNext(){if(++run.j>3){const id=run.q[run.i].id;S.rs[id]=(S.rs[id]||0)+1;save();run.i++;run.j=0}duo();scrollTo(0,0)}
-const V={home,recall,circle,diagram,kirchhoff,real};
+
+/* ---- Logic gates: name the symbol, read a truth table, trace a circuit, light the lamp ---- */
+const GATE={
+ AND:[(a,b)=>a&b,'1 only when both inputs are 1.','A flat back and a round front.','A · B'],
+ OR:[(a,b)=>a|b,'1 when at least one input is 1.','A curved back and a pointed front.','A + B'],
+ NOT:[a=>1-a,'The opposite of its input.','A triangle with a small circle on its tip. The circle means flip.','NOT A'],
+ NAND:[(a,b)=>1-(a&b),'0 only when both inputs are 1. It is AND, flipped.','The AND shape with a small circle on its output. The circle means flip.','NOT (A · B)'],
+ NOR:[(a,b)=>1-(a|b),'1 only when both inputs are 0. It is OR, flipped.','The OR shape with a small circle on its output. The circle means flip.','NOT (A + B)'],
+ XOR:[(a,b)=>a^b,'1 when the inputs are different.','The OR shape with an extra curve behind it.','A ⊕ B'],
+ XNOR:[(a,b)=>1-(a^b),'1 when the inputs match. It is XOR, flipped.','The XOR shape with a small circle on its output. The circle means flip.','NOT (A ⊕ B)']};
+const TWO=Object.keys(GATE).filter(g=>g!=='NOT');
+/* x,y is the middle of the gate's back; two inputs sit at y-14 and y+14 */
+function gateSvg(g,x,y){
+ const flip=/^N|XN/.test(g),b=g.replace(/^XN/,'X').replace(/^N(?!OT)/,''),base=b==='AND'?'AND':b==='NOT'?'NOT':b==='XOR'?'XOR':'OR';
+ const tip=base==='AND'?52:base==='NOT'?40:54,f='fill="var(--soft)"';
+ const body=base==='AND'?`<path d="M${x} ${y-26}h26a26 26 0 0 1 0 52h-26z" ${f}/>`:base==='NOT'?`<path d="M${x} ${y-21}V${y+21}L${x+40} ${y}z" ${f}/>`:`<path d="M${x-4} ${y-26}q14 26 0 52q36 0 58-26q-22-26-58-26z" ${f}/>`+(base==='XOR'?`<path d="M${x-13} ${y-26}q14 26 0 52"/>`:'');
+ return{d:body+(flip?`<circle cx="${x+tip+6}" cy="${y}" r="6" fill="var(--bg)"/>`:''),out:x+tip+(flip?12:0),back:base==='XOR'?x-8:base==='OR'?x+1:x};
+}
+/* layouts: gates in order as [x, y, input 1, input 2]; the last one drives the lamp */
+const LAY=[
+ {n:'ABC',h:135,in:{A:40,B:68,C:100},g:[[105,54,'A','B'],[218,86,0,'C']]},
+ {n:'ABC',h:135,in:{A:40,B:72,C:100},g:[[105,86,'B','C'],[218,54,'A',0]]},
+ {n:'AB',h:105,in:{A:40,B:68},not:1,g:[[95,40,'A'],[218,54,0,'B']]},
+ {n:'ABCD',h:172,in:{A:32,B:60,C:112,D:140},g:[[100,46,'A','B'],[100,126,'C','D'],[218,86,0,1]]}];
+function mkLogic(l){const L=LAY[l];return{L,t:L.g.map((_,i)=>L.not&&!i?'NOT':TWO[ri(0,5)])}}
+function solve(c,v){const o=[];c.L.g.forEach((g,i)=>{const val=k=>typeof k==='number'?o[k]:v[k];o.push(GATE[c.t[i]][0](val(g[2]),g[3]===undefined?0:val(g[3])))});return o}
+const rows=n=>Array.from({length:2**n.length},(_,m)=>Object.fromEntries([...n].map((k,i)=>[k,m>>(n.length-1-i)&1])));
+function logicSvg(c,v,show){
+ const o=solve(c,v),L=c.L,sh=L.g.map((g,i)=>gateSvg(c.t[i],g[0],g[1])),lit=(on,d)=>`<g class="${show&&on?'lit':''}">${d}</g>`;let d='';
+ L.g.forEach((g,i)=>[g[2],g[3]].forEach((k,j)=>{if(k===undefined)return;const y=c.t[i]==='NOT'?g[1]:g[1]+(j?14:-14),x=sh[i].back;
+  if(typeof k==='string')d+=lit(v[k],wire(56,L.in[k],x,y));
+  else{const s=sh[k],sy=L.g[k][1],m=196;d+=lit(o[k],sy===y?wire(s.out,sy,x,y):wire(s.out,sy,m,sy,m,y,x,y));if(show)d+=ask1((s.out+m)/2+2,sy-8,o[k])}}));
+ const e=L.g.length-1,on=show&&o[e],ly=L.g[e][1];
+ d+=lit(o[e],wire(sh[e].out,ly,308,ly))+sh.map(x=>x.d).join('');
+ d+=`<circle cx="324" cy="${ly}" r="15" class="lamp ${on?'on':''}"/><path d="M314 ${ly-10}l20 20M334 ${ly-10}l-20 20"/>`+(on?`<path class="ray" d="M324 ${ly-23}v-8M324 ${ly+23}v8M342 ${ly-16}l5-5M342 ${ly+16}l5 5"/>`:'')+(show?ask1(324,ly+50,o[e]):'');
+ for(const k in L.in)d+=lab(6,L.in[k]+5,`${k} = ${v[k]}`,'start');
+ return `<svg class="dia" viewBox="0 0 350 ${L.h+8}" role="img" aria-label="Logic circuit">${d}</svg>`;
+}
+const table=(g,cls)=>`<table class="tt ${cls||''}"><tr><th>A</th>${g==='NOT'?'':'<th>B</th>'}<th>Out</th></tr>${rows(g==='NOT'?'A':'AB').map(v=>`<tr><td>${v.A}</td>${g==='NOT'?'':`<td>${v.B}</td>`}<td>${GATE[g][0](v.A,v.B)}</td></tr>`).join('')}</table>`;
+const logicHow=(c,v)=>{const o=solve(c,v);return c.L.g.map((g,i)=>{const val=k=>typeof k==='number'?o[k]:v[k],t=c.t[i];return `<li>${t==='NOT'?`NOT ${val(g[2])}`:`${val(g[2])} ${t} ${val(g[3])}`} = ${o[i]}. ${t}: ${GATE[t][1]}</li>`}).join('')};
+function logic(){const g=shuf(Object.keys(GATE)),t=shuf(TWO);run={i:0,ok:0,miss:new Set,q:[{k:'name',g:g[0]},{k:'name',g:g[1]},{k:'name',g:g[2]},{k:'table',g:t[0]},{k:'table',g:t[1]},{k:'trace',l:2},{k:'trace',l:ri(0,1)},{k:'trace',l:3},{k:'lamp',l:ri(0,1)},{k:'lamp',l:3}]};gateQ()}
+function gateQ(){
+ const q=run.q[run.i];run.lock=false;run.tries=0;
+ if(!q){const nb=run.ok>(S.lg||0);if(nb){S.lg=run.ok;save()}
+  return stage('Done','',`<div class="card"><p class="big">${run.ok}/10</p><b>right first time</b><p style="margin:16px auto 0">${nb?'New best. ':''}The next round has new circuits.</p></div><div class="two"><button data-do="logic">Play again</button><button class="go" data-do="home">Finish</button></div>`)}
+ let top,ask,opts;
+ if(q.k==='name'){const s=gateSvg(q.g,130,60),one=q.g==='NOT';top=`<svg class="dia" viewBox="0 0 330 120" role="img" aria-label="A logic gate symbol">${(one?wire(70,60,s.back,60):wire(70,46,s.back,46)+wire(70,74,s.back,74))+wire(s.out,60,255,60)+s.d}</svg>`;ask='Which gate is this?';run.right=q.g;opts=shuf([q.g,...shuf(Object.keys(GATE).filter(x=>x!==q.g)).slice(0,3)])}
+ if(q.k==='table'){top=table(q.g,'big-tt');ask='Which gate makes this truth table?';run.right=q.g;opts=shuf([q.g,...shuf(TWO.filter(x=>x!==q.g)).slice(0,3)])}
+ if(q.k==='trace'){const want=ri(0,1);until(()=>{run.c=mkLogic(q.l);run.v=rows(run.c.L.n)[ri(0,2**run.c.L.n.length-1)];return solve(run.c,run.v).at(-1)===want});top=logicSvg(run.c,run.v);ask='What comes out at the lamp?';run.right=String(want);opts=['0','1']}
+ if(q.k==='lamp'){until(()=>{run.c=mkLogic(q.l);const all=rows(run.c.L.n).filter(v=>solve(run.c,v).at(-1));run.sol=all[0];run.v=rows(run.c.L.n)[0];return all.length&&all.length<=2**run.c.L.n.length*.32&&!solve(run.c,run.v).at(-1)});top=logicSvg(run.c,run.v);ask='Set the inputs so the lamp turns on. Work it out, then test it.'}
+ stage(`${run.i+1} of ${run.q.length}`,`Score ${run.ok}`,`<div id="top">${top}</div><div id="ans" aria-live="polite"><p class="msg" id="gm1">${ask}</p>${opts?`<div class="two">${opts.map(o=>`<button data-g="${o}"${o.length<2?' class="bit01"':''}>${o}</button>`).join('')}</div>`:`<div class="sw">${[...run.c.L.n].map(k=>`<button data-sw="${k}" aria-pressed="false"><b>${k}</b> 0</button>`).join('')}</div><button class="go" data-do="test" style="width:100%">Test it</button><button class="link" data-do="ghow">Show me how</button>`}</div>`);
+}
+function gateWhy(m){
+ const q=run.q[run.i];run.lock=true;if(!run.miss.has(q)){run.miss.add(q);run.q.push(q)}
+ let h,b;
+ if(q.g){h=q.g;b=`<p><b>Output:</b> ${GATE[q.g][1]}</p><p><b>Symbol:</b> ${GATE[q.g][2]}</p><p class="eq">${GATE[q.g][3]}</p>`+(q.k==='name'?table(q.g):'')}
+ else{if(q.k==='lamp')run.v=run.sol;const v=run.v;$('#top').innerHTML=logicSvg(run.c,v,1);h=q.k==='lamp'?[...run.c.L.n].map(k=>`${k} = ${v[k]}`).join(', '):`The output is ${run.right}`;b=`<ol style="margin:0">${logicHow(run.c,v)}</ol>${q.k==='lamp'?'<p style="margin:8px 0 0">There may be other settings that work too.</p>':''}`}
+ $('#ans').innerHTML=`<div class="why">${m?`<p>${m}</p>`:''}<h2>${h}</h2>${b}</div><button class="go" data-do="nextg" style="width:100%">Next</button>`;$('[data-do=nextg]').focus({preventScroll:true});
+}
+const gateOn=ms=>later(()=>{run.i++;gateQ();scrollTo(0,0)},ms);
+function gateHit(){run.lock=true;const q=run.q[run.i];if(!run.tries&&!run.miss.has(q))run.ok++;$('#r').textContent=`Score ${run.ok}`}
+function gatePick(b){
+ if(run.lock)return;const q=run.q[run.i];
+ if(b.dataset.g!==run.right)return gateWhy(`Not quite. You picked ${b.dataset.g}.`);
+ gateHit();b.classList.add('right');$('#gm1').textContent='Correct';if(q.k==='trace')$('#top').innerHTML=logicSvg(run.c,run.v,1);gateOn(q.k==='trace'?1300:700);
+}
+function gateSwitch(b){if(run.lock)return;const k=b.dataset.sw;run.v={...run.v,[k]:1-run.v[k]};b.innerHTML=`<b>${k}</b> ${run.v[k]}`;b.setAttribute('aria-pressed',!!run.v[k]);$('#top').innerHTML=logicSvg(run.c,run.v)}
+function gateTest(){
+ if(run.lock)return;$('#top').innerHTML=logicSvg(run.c,run.v,1);
+ if(solve(run.c,run.v).at(-1)){gateHit();$('#gm1').textContent='The lamp is on';return gateOn(1500)}
+ if(run.tries++)return gateWhy('Still off. Here is one way to do it.');
+ $('#gm1').textContent='Still off. The numbers show what each gate put out. Try once more.';
+}
+const V={home,recall,circle,diagram,kirchhoff,real,logic};
 function route(){
  halt();const v=location.hash.slice(1);(V[v]||home)();scrollTo(0,0);
- if(['circle','diagram','kirchhoff','real'].includes(v))gamesOpen=fromGame=true;else{if(fromGame&&!V[v]||fromGame&&v==='home')$('#gm').scrollIntoView();fromGame=false}
+ if(['circle','diagram','kirchhoff','real','logic'].includes(v))gamesOpen=fromGame=true;else{if(fromGame&&!V[v]||fromGame&&v==='home')$('#gm').scrollIntoView();fromGame=false}
 }
 app.addEventListener('toggle',e=>{if(e.target.id==='gm')gamesOpen=e.target.open},true);
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.c)return pickPoint(b);
  if(b.dataset.n)return nameIt(b);
  if(b.dataset.r)return duoPick(b);
+ if(b.dataset.g)return gatePick(b);
+ if(b.dataset.sw)return gateSwitch(b);
  if(b.dataset.del){const c=S.mine.splice(+b.dataset.del,1)[0];delete S.p[c.id];save();return home()}
- const d=b.dataset.do;if(V[d]&&b.closest('.game'))playGame(d);else if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}else if(d==='nextk'){run.i++;work();scrollTo(0,0)}else if(d==='how'&&!run.lock)how('');else if(d==='rhow'&&!run.lock)duoHow('Here’s how it works out.');else if(d==='nextr')duoNext();else if(d==='nextp'){run.i++;dash()}});
+ const d=b.dataset.do;if(V[d]&&b.closest('.game'))playGame(d);else if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}else if(d==='nextk'){run.i++;work();scrollTo(0,0)}else if(d==='how'&&!run.lock)how('');else if(d==='rhow'&&!run.lock)duoHow('Here’s how it works out.');else if(d==='nextr')duoNext();else if(d==='nextp'){run.i++;dash()}else if(d==='nextg'){run.i++;gateQ();scrollTo(0,0)}else if(d==='test')gateTest();else if(d==='ghow'&&!run.lock)gateWhy('')});
 app.addEventListener('change',e=>{const d=e.target.dataset.deck;if(!d)return;S.off=e.target.checked?S.off.filter(x=>x!==d):[...S.off,d];save();const y=scrollY;home();scrollTo(0,y);$('#d-'+d)?.focus({preventScroll:true})});
 app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='kf')return check();if(e.target.id==='rf')return duoCheck();const q=$('#q').value.trim(),a=$('#a').value.trim();if(!q||!a)return;S.mine.push({id:'mine:'+Date.now(),q,a});save();const y=scrollY;home();scrollTo(0,y);$('#q').focus({preventScroll:true})});
 addEventListener('hashchange',route);
