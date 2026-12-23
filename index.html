@@ -49,12 +49,12 @@ input[type=text]{display:block;width:100%;margin-top:6px;font:400 17px Rubik,sys
 .dia{width:100%;background:var(--bg);border-radius:26px;margin-bottom:12px;display:block;padding:8px}
 .dia path,.dia circle{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.dia path[fill]{fill:var(--soft)}.dia circle[fill]{fill:var(--bg)}.dia .dot{fill:var(--ink)}
 .dia text{fill:var(--ink);font:500 15px Rubik,system-ui,sans-serif}
+.dia .hot path{stroke:var(--pop);stroke-width:4}.dia [data-u] text{font-weight:700;font-size:17px}
+.one{display:grid;gap:10px}.one button{background:var(--bg);text-align:left}
 .dia .ask{fill:var(--pop);font-weight:700}
 .num{display:flex;gap:10px;align-items:center}.num input[type=text]{margin:0;flex:1}.num span{font-weight:500}
 #kh{margin-top:12px}.why ol{margin:0 0 10px;padding-left:22px;font-weight:500}.why li{padding:3px 0}
 .why{background:var(--bg);border-radius:20px;padding:18px;margin-bottom:12px}.why p{margin:0 0 10px}.why h2{margin:0 0 8px}.why .eq{font-weight:700;font-size:19px;color:var(--pop);margin:0}
-.pad{flex:1;min-height:360px;max-height:560px;width:100%;border-radius:26px;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:12px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
-.pad svg{width:190px;height:190px}
 .msg{min-height:28px;font-weight:500;text-align:center;margin:0 auto 8px}
 .big{font-size:72px;font-weight:700;line-height:1;margin:0 0 8px}
 .mine{list-style:none;padding:0;margin:10px 0}.mine li{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:2px solid var(--soft);padding:6px 0;overflow-wrap:anywhere}
@@ -125,7 +125,7 @@ const GAPS=[1,3,7,14,30,60], KEY='trunk1', $=s=>document.querySelector(s), app=$
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const day=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-let S={p:{},mine:[],off:[],best:0,rt:0,cb:0,kb:0},live=0,timers=[],run=null;
+let S={p:{},mine:[],off:[],uc:0,cb:0,kb:0,rl:0,rs:{}},live=0,timers=[],run=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const cards=()=>[...DECKS.flatMap(d=>d.cards.map(c=>({id:d.id+':'+c[0],deck:d.id,name:d.name,q:c[0],a:c[1]}))),...S.mine.map(c=>({...c,deck:'mine',name:'My cards'}))].filter(c=>!S.off.includes(c.deck));
@@ -142,8 +142,6 @@ const EL=`<svg viewBox="0 0 400 300" role="img" aria-label="A violet elephant ho
 <circle cx="146" cy="122" r="13" fill="#1b1436"/><circle cx="254" cy="122" r="13" fill="#1b1436"/><circle cx="142" cy="117" r="4" fill="#fff"/><circle cx="250" cy="117" r="4" fill="#fff"/>
 <path d="M128 96q16-12 32-2M240 94q16-10 32 2" fill="none" stroke="#1b1436" stroke-width="5" stroke-linecap="round"/></g>
 <g transform="translate(262 150) scale(.36)"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="7" stroke-linecap="round"/></g></svg>`;
-const NUT=`<svg viewBox="0 0 120 170" aria-hidden="true"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M70 9c22 4 30 24 24 43-5 18-5 26 4 44 14 34-8 64-42 60 40-20 34-46 20-70-10-20 14-50-6-77z" fill="#b96d26"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0M44 52q10 6 22 0" fill="none" stroke="#8f4f17" stroke-width="5" stroke-linecap="round"/></svg>`;
-const MOUSE=`<svg viewBox="0 0 170 170" aria-hidden="true"><path d="M126 130q50 4 34-50" fill="none" stroke="#e97ba4" stroke-width="8" stroke-linecap="round"/><circle cx="42" cy="48" r="28" fill="#8b8798"/><circle cx="112" cy="48" r="28" fill="#74708a"/><circle cx="42" cy="50" r="16" fill="#ff9ec0"/><circle cx="112" cy="50" r="16" fill="#e97ba4"/><path d="M77 40c40 0 58 36 54 72-3 30-28 44-54 44s-51-14-54-44c-4-36 14-72 54-72z" fill="#9b97a8"/><circle cx="58" cy="92" r="8" fill="#1b1436"/><circle cx="96" cy="92" r="8" fill="#1b1436"/><ellipse cx="77" cy="116" rx="10" ry="7" fill="#e97ba4"/></svg>`;
 const stage=(l,r,h)=>{app.innerHTML=`<section class="band sun stage"><div class="in"><div class="top"><button class="link" data-do="home">Leave</button><span>${l}</span><span id="r">${r}</span></div>${h}</div></section>`};
 const halt=()=>{live++;timers.forEach(clearTimeout);timers=[]};
 const go=v=>{if(location.hash.slice(1)===v||(v==='home'&&!location.hash))route();else location.hash=v};
@@ -158,16 +156,16 @@ function home(){
  <section class="band"><div class="in"><h2>Games</h2>
  <div class="game"><div><h3>Name that circuit</h3><p>See a diagram and name it. Miss one and it explains the circuit.</p><small>${S.cb?`Best: ${S.cb} of ${CIR.length}`:'Not played yet'}</small></div><button class="go" data-do="diagram">Play</button></div>
  <div class="game"><div><h3>Kirchhoff workout</h3><p>Use KCL and KVL to work out currents and voltages. New numbers every round.</p><small>${S.kb?`Best: ${S.kb} of ${KP.length}`:'Not played yet'}</small></div><button class="go" data-do="kirchhoff">Play</button></div>
- <div class="game"><div><h3>Unit circle dash</h3><p>Name the point before the minute runs out.</p><small>${S.best?`Best: ${S.best}`:'Not played yet'}</small></div><button class="go" data-do="circle">Play</button></div>
- <div class="game"><div><h3>Peanut or mouse</h3><p>Tap peanuts fast. Never tap the mouse.</p><small>${S.rt?`Best: ${S.rt} ms`:'Not played yet'}</small></div><button class="go" data-do="react">Play</button></div></div></section>
+ <div class="game"><div><h3>Real circuits</h3><p>Two op amps inside everyday gadgets. Work out what each one does and what comes out.</p><small>${S.rl?`Best: ${S.rl} of 12`:'Not played yet'}</small></div><button class="go" data-do="real">Play</button></div>
+ <div class="game"><div><h3>Unit circle dash</h3><p>Name every point on the circle. Take your time.</p><small>${S.uc?`Best: ${S.uc} of ${PTS.length}`:'Not played yet'}</small></div><button class="go" data-do="circle">Play</button></div>
+</div></section>
  <section class="band" style="background:var(--soft)"><div class="in"><h2>Your cards</h2><p>${known} of ${all.length} cards remembered for a week or more.</p>
  <div>${decks.map(d=>`<label class="pick"><input type="checkbox" id="d-${d.id}" data-deck="${d.id}" ${S.off.includes(d.id)?'':'checked'}>${d.name}</label>`).join('')}</div>
  <form id="add" style="margin-top:14px"><label>Question<input type="text" id="q" maxlength="200" autocomplete="off" required></label><label>Answer<input type="text" id="a" maxlength="200" autocomplete="off" required></label><button class="go">Add card</button></form>
  ${S.mine.length?`<ul class="mine">${S.mine.map((c,i)=>`<li><span>${esc(c.q)}: ${esc(c.a)}</span><button class="link" data-del="${i}" aria-label="Delete ${esc(c.q)}">Delete</button></li>`).join('')}</ul>`:''}</div></section>
  <section class="band"><div class="in"><h2>What the research supports</h2>
  <p><b>Card recall: strong.</b> A review of ten study methods rated self-testing and spreading practice out as the two most useful. <a href="https://doi.org/10.1177/1529100612453266">Dunlosky and others, 2013</a></p>
- <p><b>Name that circuit, Kirchhoff workout and Unit circle dash: partly.</b> All three are self-testing, which is well supported, but these exact games haven't been studied. The one-minute clock is just for fun.</p>
- <p><b>Peanut or mouse: weak beyond the game.</b> It measures your reaction time, and practice should make you better at it. A major review found little evidence that brain games improve everyday thinking. <a href="https://doi.org/10.1177/1529100616661983">Simons and others, 2016</a></p>
+ <p><b>Name that circuit, Kirchhoff workout, Real circuits and Unit circle dash: partly.</b> All four are self-testing, which is well supported, but these exact games haven't been studied.</p>
  <p>Progress is saved only in this browser on this device.</p></div></section>`;
 }
 function recall(){const q=queue();if(!q.length)return go('home');run={q,i:0,ok:0,seen:new Set,undo:null};ask()}
@@ -192,42 +190,21 @@ function choices([d,,x,y]){
  if(d%90===0)return shuf(['(1, 0)','(0, 1)','(−1, 0)','(0, −1)']);
  return shuf(d%45===0?[txt(x,y),txt(neg(x),y),txt(x,neg(y)),txt(neg(x),neg(y))]:[txt(x,y),txt(y,x),txt(neg(x),y),txt(x,neg(y))]);
 }
-function circle(){run={score:0,end:Date.now()+6e4,q:shuf(PTS),lock:false};const me=live;dash();const tick=()=>{if(me!==live)return;const s=Math.ceil((run.end-Date.now())/1000);if(s<=0&&!run.lock)return dashEnd();if($('#r')&&!run.lock)$('#r').textContent=Math.max(s,0)+' s';later(tick,150)};tick()}
+function circle(){run={ok:0,i:0,q:shuf(PTS),seen:new Set};dash()}
 function dash(){
- if(!run.q.length)run.q=shuf(PTS);
- const p=run.p=run.q.shift(),a=p[0]*Math.PI/180,x=150+110*Math.cos(a),y=150-110*Math.sin(a);run.lock=false;
- stage(`Score ${run.score}`,Math.max(0,Math.ceil((run.end-Date.now())/1000))+' s',`<svg class="circle" viewBox="0 0 300 300" role="img" aria-label="Unit circle, angle ${p[1]}"><circle cx="150" cy="150" r="110" fill="var(--bg)" stroke="var(--ink)" stroke-width="5"/><path d="M20 150H280M150 20V280" stroke="var(--ink)" stroke-width="2" opacity=".45"/>${PTS.map(q=>{const t=q[0]*Math.PI/180;return `<circle cx="${150+110*Math.cos(t)}" cy="${150-110*Math.sin(t)}" r="5" fill="var(--ink)"/>`}).join('')}<path d="M150 150L${x} ${y}" stroke="var(--pop)" stroke-width="7" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="14" fill="var(--pop)"/></svg>
- <p class="msg" id="m" aria-live="polite">What point is at ${p[1]} (${p[0]}°)?</p><div class="two">${choices(p).map(c=>`<button data-c="${c}">${c}</button>`).join('')}</div>`);
+ const p=run.p=run.q[run.i];run.lock=false;if(!p)return dashEnd();
+ const a=p[0]*Math.PI/180,x=150+110*Math.cos(a),y=150-110*Math.sin(a);
+ stage(`${run.i+1} of ${run.q.length}`,`Score ${run.ok}`,`<svg class="circle" viewBox="0 0 300 300" role="img" aria-label="Unit circle, angle ${p[1]}"><circle cx="150" cy="150" r="110" fill="var(--bg)" stroke="var(--ink)" stroke-width="5"/><path d="M20 150H280M150 20V280" stroke="var(--ink)" stroke-width="2" opacity=".45"/>${PTS.map(q=>{const t=q[0]*Math.PI/180;return `<circle cx="${150+110*Math.cos(t)}" cy="${150-110*Math.sin(t)}" r="5" fill="var(--ink)"/>`}).join('')}<path d="M150 150L${x} ${y}" stroke="var(--pop)" stroke-width="7" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="14" fill="var(--pop)"/></svg>
+ <p class="msg" id="m" aria-live="polite">What point is at ${p[1]} (${p[0]}°)?</p><div class="two">${choices(p).map(c=>`<button data-c="${c}">${c}</button>`).join('')}</div><div id="nx" style="margin-top:12px"></div>`);
 }
 function pickPoint(b){
- if(run.lock)return;run.lock=true;const good=txt(run.p[2],run.p[3]),ok=b.dataset.c===good,wait=ok?250:1800;
+ if(run.lock)return;run.lock=true;const p=run.p,good=txt(p[2],p[3]),ok=b.dataset.c===good,first=!run.seen.has(p[0]);run.seen.add(p[0]);
  document.querySelectorAll('[data-c]').forEach(e=>{if(e.dataset.c===good)e.classList.add('right')});
- if(ok)run.score++;else{b.classList.add('wrong');$('#m').textContent=`${run.p[1]} is ${good}`;run.q.splice(2,0,run.p);run.end+=wait}
- later(()=>Date.now()>=run.end?dashEnd():dash(),wait);
+ if(ok){if(first)run.ok++;$('#m').textContent='Correct';return later(()=>{run.i++;dash()},500)}
+ b.classList.add('wrong');$('#m').textContent=`${p[1]} is ${good}`;run.q.splice(run.i+4,0,p);
+ $('#nx').innerHTML='<button class="go" data-do="nextp" style="width:100%">Next point</button>';$('[data-do=nextp]').focus({preventScroll:true});
 }
-function dashEnd(){halt();const nb=run.score>S.best;if(nb){S.best=run.score;save()}stage('Time','',`<div class="card"><p class="big">${run.score}</p><b>${nb?'New best':`Best is ${S.best}`}</b></div><div class="two"><button data-do="circle">Play again</button><button class="go" data-do="home">Finish</button></div>`)}
-
-function react(){run={kinds:shuf([...Array(7).fill(1),0,0,0]),i:0,t:[],hit:0,miss:0,on:false};
- stage('Peanut or mouse','',`<p class="msg" id="m" aria-live="polite">Tap peanuts. Leave mice alone.</p><button class="pad" id="pad">Tap to begin</button>`);
- const pad=$('#pad');pad.addEventListener('pointerdown',e=>{e.preventDefault();tap()});pad.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();tap()}});run.state='ready'}
-function wait(){
- if(run.i>=run.kinds.length)return reactEnd();
- run.state='wait';$('#pad').textContent='Wait…';$('#r').textContent=`${run.i+1} of 10`;
- later(()=>{const k=run.kinds[run.i];$('#pad').innerHTML=k?NUT:MOUSE;run.state='on';run.at=performance.now();requestAnimationFrame(t=>{run.at=Math.max(run.at,t)});
-  later(()=>{if(k)run.miss++;$('#m').textContent=k?'Too slow, that was a peanut':'Good, you left the mouse alone';next()},k?1500:1100)},900+Math.random()*1900);
-}
-function next(){timers.forEach(clearTimeout);timers=[];run.state='gap';run.i++;later(wait,700)}
-function tap(){
- if(run.state==='ready')return wait();
- if(run.state==='wait'){timers.forEach(clearTimeout);timers=[];run.state='gap';$('#m').textContent='Too soon. Wait for the picture.';return later(wait,900)}
- if(run.state!=='on')return;
- if(run.kinds[run.i]){const ms=Math.max(1,Math.round(performance.now()-run.at));run.t.push(ms);$('#m').textContent=ms+' ms'}else{run.hit++;$('#m').textContent='That was a mouse'}
- next();
-}
-function reactEnd(){
- const t=[...run.t].sort((a,b)=>a-b),mid=t.length?Math.round((t[(t.length-1)>>1]+t[t.length>>1])/2):0,clean=!run.hit&&!run.miss,nb=clean&&mid&&(!S.rt||mid<S.rt);if(nb){S.rt=mid;save()}
- stage('Done','',`<div class="card"><p class="big">${mid||'–'}</p><b>ms, your middle time</b><p style="margin:16px auto 0">${nb?'New best. ':''}${clean?'No mistakes.':`Mice tapped: ${run.hit}. Peanuts missed: ${run.miss}. Only a clean round counts as a best.`}</p></div><div class="two"><button data-do="react">Play again</button><button class="go" data-do="home">Finish</button></div>`);
-}
+function dashEnd(){const nb=run.ok>(S.uc||0);if(nb){S.uc=run.ok;save()}stage('Done','',`<div class="card"><p class="big">${run.ok}/${PTS.length}</p><b>right first time</b><p style="margin:16px auto 0">${nb?'New best.':`Best is ${S.uc}.`}</p></div><div class="two"><button data-do="circle">Play again</button><button class="go" data-do="home">Finish</button></div>`)}
 
 /* ---- Name that circuit: small drawing kit, then one entry per circuit ---- */
 const wire=(...p)=>`<path d="M${p.join(' ')}"/>`,lab=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
@@ -332,15 +309,90 @@ function how(m){
  $('#ans').innerHTML=`<div class="why">${m?`<p>${m}</p>`:''}<h2>${p.ans} ${p.u}</h2><p><b>${p.law==='KCL'?'Kirchhoff’s current law':'Kirchhoff’s voltage law'}:</b> ${p.law==='KCL'?'the current into a point equals the current out.':'the voltages around any loop add up to zero.'}</p><ol>${p.how.map(h=>`<li>${h}</li>`).join('')}</ol><p style="margin:0">You’ll get another like this, with new numbers, at the end.</p></div><button class="go" data-do="nextk" style="width:100%">Next problem</button>`;
  $('[data-do=nextk]').focus({preventScroll:true});
 }
-const V={home,recall,circle,react,diagram,kirchhoff};
+
+/* ---- Real circuits: two op amps each. A stage is {t:top, b:bottom, d:drawing}; input at y=110, output at y=130 ---- */
+const trim=x=>String(+x.toFixed(3));
+const core=(n,flip,open)=>`<g data-u="${n}"><path d="M190 85V175L265 130Z" fill="var(--soft)"/><path d="${flip?'M197 150h12M197 110h12M203 104v12':'M197 110h12M197 150h12M203 144v12'}"/>${lab(226,136,n)}</g>`+wire(265,130,300,130)+(open?'':dot(284,130));
+const src=t=>`<circle cx="17" cy="110" r="5" fill="var(--bg)"/>`+lab(4,95,t,'start');
+const sNon=(n,rg,rf)=>({t:85,b:227,d:wire(22,110,190,110)+core(n,1)+dot(284,130)+wire(190,150,165,150,165,205,200,205)+dot(165,205)+resH(200,205,`Rf ${rf} kΩ`)+wire(250,205,284,205,284,130)+wire(165,205,140,205)+resH(90,205,`Rg ${rg} kΩ`)+wire(90,205,65,205)+gnd(65,205)});
+const fol=n=>core(n,1)+dot(284,130)+wire(190,150,165,150,165,205,284,205,284,130);
+const sFol=n=>({t:85,b:207,d:wire(22,110,190,110)+fol(n)});
+const sInv=(n,ri,rf,c)=>({t:c?-10:20,b:200,d:wire(22,110,65,110)+resH(65,110,`Rin ${ri} kΩ`)+wire(115,110,190,110)+core(n)+plus+fb(c).replace('>Rf<',`>Rf ${rf} kΩ<`)});
+const DUO=[
+ {id:'mic',n:'Microphone preamp',use:'Found in voice recorders, headsets and karaoke machines.',mk(){const G=[20,40,50,100,200][ri(0,4)],v=ri(2,10);return{
+  a:{...sNon(1,1,G-1),src:'Mic'},b:{t:80,b:207,d:wire(12,110,45,110)+resH(45,110,'1.6 kΩ')+wire(95,110,190,110)+dot(125,110)+wire(125,110,125,122)+capV(125,122,'')+lab(105,152,'10 nF','end')+gnd(125,172)+fol(2)},out:'Vout',
+  q:`The mic puts out ${v} mV of voice, well below the filter’s cutoff. How big is Vout?`,u:'mV',ans:v*G,hint:'Find the gain of op amp 1 from Rf and Rg. Op amp 2 has a gain of 1.',how:[`Gain of op amp 1: 1 + ${G-1} / 1 = ${G}`,'The filter lets the voice through, and op amp 2 copies it: gain 1',`Vout = ${v} · ${G} · 1 = ${v*G} mV`]}},
+  s:[['Non-inverting amplifier','A mic gives only a few millivolts. This stage makes the signal big enough to use, without flipping it.'],['Voltage follower','It copies the filtered signal, so whatever is plugged in next can’t load down the filter.']],
+  w:['What would go wrong without op amp 2?','The next stage would load the filter and shrink the signal','The hiss would be amplified until it covered the voice','The voice would come out flipped upside down','The filter’s resistor feeds whatever comes next. If that draws current, the resistor drops more voltage and the signal shrinks. The follower draws almost none.']},
+ {id:'temp',n:'Digital thermometer',use:'The sensor puts out 10 mV for every degree Celsius.',mk(){const T=ri(15,40),G=[2,5,10][ri(0,2)];return{
+  a:{...sFol(1),src:'Sensor'},b:sNon(2,1,G-1),out:'Vout',q:`The room is ${T} °C. What is Vout?`,u:'V',ans:T*G/100,hint:'Turn degrees into millivolts first, then multiply by the gain of op amp 2. 1000 mV is 1 V.',how:[`Sensor: ${T} · 10 mV = ${T*10} mV`,`Gain of op amp 2: 1 + ${G-1} / 1 = ${G}`,`Vout = ${T*10} · ${G} = ${T*10*G} mV = ${trim(T*G/100)} V`]}},
+  s:[['Voltage follower','Some sensors can supply only a tiny current. The follower reads the voltage without disturbing it.'],['Non-inverting amplifier','It stretches the small sensor voltage so the chip that reads it can see small changes.']],
+  w:['Why amplify the sensor’s voltage?','So each degree makes a bigger change that is easier to read','So the sensor warms up faster and reacts more quickly','So the sensor can work without needing its own power','At 10 mV per degree, small changes are easy to lose in noise. With a gain of 10, each degree becomes 100 mV.']},
+ {id:'mix',n:'Audio mixer',use:'Blends two sounds, like a guitar and a voice, into one signal.',mk(){const g=ri(1,3),a=100*ri(1,4),b=100*ri(1,4);return{
+  a:{t:45,b:200,d:`<circle cx="17" cy="75" r="5" fill="var(--bg)"/><circle cx="17" cy="150" r="5" fill="var(--bg)"/>`+lab(17,59,'V₁')+lab(17,134,'V₂')+wire(22,75,55,75)+resH(55,75,'R₁ 10 kΩ')+wire(105,75,135,75,135,150,105,150)+resH(55,150,'R₂ 10 kΩ')+wire(22,150,55,150)+dot(135,110)+wire(135,110,190,110)+core(1)+plus+fb().replace('>Rf<',`>Rf ${10*g} kΩ<`),t:20},b:sInv(2,10,10),out:'Vout',
+  q:`At one instant V₁ is ${a} mV and V₂ is ${b} mV. What is Vout?`,u:'mV',ans:g*(a+b),hint:'Op amp 1 adds the inputs, multiplies by Rf / R and flips the sign. Then see what op amp 2 does to that.',how:[`Op amp 1: −(${10*g} / 10) · (${a} + ${b}) = −${g*(a+b)} mV`,'Gain of op amp 2: −(10 / 10) = −1',`Vout = −1 · −${g*(a+b)} = ${g*(a+b)} mV`]}},
+  s:[['Summing amplifier','Each sound comes in through its own resistor, and their currents add at the − input. That is the mixing.'],['Inverting amplifier','Its gain is −1. The mixer flipped the signal, and this flips it back.']],
+  w:['Why is op amp 2 there?','The mixing stage flips the signal, and this flips it back','It keeps the two sounds from mixing with each other','It filters the hiss out before it gets to the speaker','A summing amplifier always inverts. Two inversions in a row cancel, so the output is the right way up.']},
+ {id:'night',n:'Night light',use:'Turns a lamp on by itself when the room gets dark.',mk(){return until(()=>{const R=ri(1,12),L=ri(1,30),v=9*L/(R+L),f=[3,4,5,6][ri(0,3)];if(!Number.isInteger(v)||v===f||v<1)return;return{
+  a:{t:15,b:207,d:`<circle cx="45" cy="40" r="5" fill="var(--bg)"/>`+lab(58,45,'9 V','start')+wire(45,45,45,55)+resV(45,55,'')+wire(45,105,45,118)+lab(62,86,`R ${R} kΩ`,'start')+dot(45,110)+resV(45,118,'')+lab(62,150,`Light`,'start')+lab(62,168,`sensor`,'start')+gnd(45,168)+wire(45,110,190,110)+fol(1)},
+  b:{t:80,b:185,d:wire(12,110,190,110)+core(2,1,1)+wire(190,150,120,150)+`<circle cx="115" cy="150" r="5" fill="var(--bg)"/>`+lab(104,155,`Vref ${f} V`,'end')},out:'Lamp',
+  q:`The light sensor is at ${L} kΩ right now. What voltage does op amp 1 put out?`,u:'V',ans:v,hint:'R and the light sensor make a voltage divider from 9 V. Op amp 1 copies its middle point.',how:[`Divider: 9 · ${L} / (${R} + ${L}) = ${v} V`,`Op amp 1 has a gain of 1, so it puts out ${v} V`,`${v} V is ${v>f?'above':'below'} Vref (${f} V), so the lamp is ${v>f?'on':'off'}`]}})},
+  s:[['Voltage follower','It copies the divider’s voltage without loading it, so the light reading stays accurate.'],['Comparator','It compares two voltages and swings its output fully high or fully low. A real one switches the lamp through a transistor.']],
+  w:['How can you tell op amp 2 is a comparator?','Nothing connects its output back to its − input','A plain wire connects its output to its − input','A capacitor connects its output to its − input','With no feedback, even a tiny difference between the inputs pushes the output all the way to one side. In the dark, the sensor’s resistance rises, so its voltage passes Vref and the lamp turns on.']},
+ {id:'scale',n:'Kitchen scale',use:'Weight bends a sensor, which makes two wires differ by a few millivolts.',mk(){const d=ri(2,9),G=[2,5,10,20][ri(0,3)];return{
+  a:{t:20,b:234,d:`<circle cx="17" cy="110" r="5" fill="var(--bg)"/><circle cx="17" cy="150" r="5" fill="var(--bg)"/>`+lab(17,94,'V₁')+lab(17,175,'V₂')+wire(22,110,65,110)+resH(65,110,'1 kΩ')+wire(115,110,190,110)+wire(22,150,65,150)+resH(65,150,'1 kΩ',1)+wire(115,150,190,150)+dot(165,150)+wire(165,150,165,162)+resV(165,162,'10 kΩ')+gnd(165,212)+core(1)+fb().replace('>Rf<','>10 kΩ<')},b:sNon(2,1,G-1),out:'Vout',
+  q:`V₂ is ${d} mV higher than V₁. What is Vout?`,u:'mV',ans:d*10*G,hint:'Op amp 1 multiplies the difference by 10 / 1. Then multiply by the gain of op amp 2.',how:[`Op amp 1: (10 / 1) · ${d} = ${d*10} mV`,`Gain of op amp 2: 1 + ${G-1} / 1 = ${G}`,`Vout = ${d*10} · ${G} = ${d*10*G} mV`]}},
+  s:[['Difference amplifier','Both wires sit at nearly the same voltage. This keeps only the small difference, which is the weight.'],['Non-inverting amplifier','The difference is still small, so this stage makes it big enough to read.']],
+  w:['Why start with a difference amplifier?','It ignores what both wires share and keeps the difference','It adds both wires together to double the weight reading','It blocks quick changes so that the reading stays steady','The shared voltage can be thousands of millivolts, while the weight is only a few. Real scales often use a more precise version called an instrumentation amplifier.']},
+ {id:'sub',n:'Subwoofer feed',use:'Picks out the bass from music and sends it to the big speaker.',mk(){const g=ri(2,5),v=50*ri(1,6);return{
+  a:{...sFol(1),src:'Music'},b:sInv(2,10,10*g,1),out:'Vout',q:`A ${v} mV bass note comes in, far below the cutoff. How big is Vout? Ignore the sign.`,u:'mV',ans:g*v,hint:'Far below the cutoff, the capacitor does almost nothing. So op amp 2 is just an inverting amplifier.',how:['Op amp 1 has a gain of 1',`Size of the gain of op amp 2: ${10*g} / 10 = ${g}`,`Vout = ${v} · ${g} = ${g*v} mV, flipped in sign`]}},
+  s:[['Voltage follower','It lets the filter use the music signal without pulling it down for the other speakers.'],['Inverting low-pass filter','It passes the bass and turns down the higher notes.']],
+  w:['Why does mostly bass come out?','At high frequencies the capacitor shorts Rf, so gain drops','At high frequencies the capacitor opens, so gain goes up','At low frequencies the capacitor shorts Rf, so bass drops','A capacitor passes high frequencies easily. Sitting across Rf, it lets them bypass the resistor, and less Rf means less gain.']}];
+const STG=['Voltage follower','Non-inverting amplifier','Inverting amplifier','Summing amplifier','Difference amplifier','Inverting low-pass filter','Comparator'];
+function duoSvg(p){
+ const o1=-p.a.t,bus=p.a.b+o1+14,o2=bus+16-p.b.t,h=p.b.b+o2;
+ return `<svg class="dia" viewBox="-6 -14 362 ${h+24}" role="img" aria-label="Circuit with two op amps"><g transform="translate(0 ${o1})">${p.a.src?src(p.a.src):''}${p.a.d}${wire(300,130,335,130)}</g>${wire(335,130+o1,335,bus,12,bus,12,110+o2,22,110+o2)}<g transform="translate(0 ${o2})">${p.b.d}${wire(300,130,315,130)+term(320,130,p.out)}</g></svg>`;
+}
+function real(){S.rs=S.rs||{};run={q:shuf(DUO).sort((a,b)=>(S.rs[a.id]||0)-(S.rs[b.id]||0)).slice(0,3),i:0,j:0,ok:0};duo()}
+function duo(){
+ const c=run.q[run.i];run.lock=false;run.tries=0;
+ if(!c){const nb=run.ok>(S.rl||0);if(nb){S.rl=run.ok;save()}
+  return stage('Done','',`<div class="card"><p class="big">${run.ok}/12</p><b>right first time</b><p style="margin:16px auto 0">${nb?'New best. ':''}Next round starts with the circuits you’ve seen least.</p></div><div class="two"><button data-do="real">Play again</button><button class="go" data-do="home">Finish</button></div>`)}
+ if(!run.j)run.p=c.mk();const j=run.j,p=run.p;
+ run.right=j<2?c.s[j][0]:c.w[1];
+ const opts=j<2?shuf([run.right,...shuf(STG.filter(x=>x!==run.right)).slice(0,3)]):shuf(c.w.slice(1,4));
+ stage(`Circuit ${run.i+1} of ${run.q.length}`,`Score ${run.ok}`,`<h2 style="margin-bottom:4px">${c.n}</h2><p style="margin-bottom:10px">${c.use}</p>${duoSvg(p)}<div id="ans" aria-live="polite">${j<3?`<p class="msg">${j<2?`What kind of circuit is op amp ${j+1}?`:c.w[0]}</p><div class="${j<2?'two':'one'}">${opts.map(o=>`<button data-r="${o}">${o}</button>`).join('')}</div>`
+  :`<p class="msg">${p.q}</p><form id="rf" novalidate><div class="num"><input type="text" id="kv" inputmode="decimal" autocomplete="off" aria-label="Your answer in ${p.u}" aria-describedby="kh"><span>${p.u}</span><button class="go">Check</button></div></form><p id="kh" class="msg"></p><button class="link" data-do="rhow">Show me how</button>`}</div>`);
+ if(j<2)document.querySelector(`[data-u="${j+1}"]`).classList.add('hot');
+}
+function duoSay(top,head,body){
+ run.lock=true;const last=run.j===3;
+ $('#ans').innerHTML=`<div class="why"><p>${top}</p><h2>${head}</h2>${body}</div><button class="go" data-do="nextr" style="width:100%">${last?(run.i+1<run.q.length?'Next circuit':'See score'):'Next question'}</button>`;
+ $('[data-do=nextr]').focus({preventScroll:true});$('[data-do=nextr]').scrollIntoView({block:'nearest'});
+}
+function duoPick(b){
+ if(run.lock)return;const c=run.q[run.i],j=run.j,ok=b.dataset.r===run.right;if(ok)run.ok++;$('#r').textContent=`Score ${run.ok}`;
+ duoSay(ok?'Correct.':`Not quite. You picked “${b.dataset.r}”.`,run.right,`<p style="margin:0">${j<2?c.s[j][1]:c.w[4]}</p>`);
+}
+const duoHow=m=>duoSay(m,`${trim(run.p.ans)} ${run.p.u}`,`<ol style="margin:0">${run.p.how.map(h=>`<li>${h}</li>`).join('')}</ol>`);
+function duoCheck(){
+ if(run.lock)return;const x=parseFloat($('#kv').value.replace(',','.').replace('−','-')),p=run.p;
+ if(!Number.isFinite(x)){$('#kh').textContent='Type a number first.';return}
+ if(Math.abs(x-p.ans)<=.01*Math.abs(p.ans)+1e-9){if(!run.tries)run.ok++;$('#r').textContent=`Score ${run.ok}`;return duoHow('Correct.')}
+ if(run.tries++)return duoHow(`Not quite. You put ${x} ${p.u}.`);
+ $('#kh').textContent=`Not yet. ${p.hint}`;$('#kv').select();
+}
+function duoNext(){if(++run.j>3){const id=run.q[run.i].id;S.rs[id]=(S.rs[id]||0)+1;save();run.i++;run.j=0}duo();scrollTo(0,0)}
+const V={home,recall,circle,diagram,kirchhoff,real};
 function route(){halt();(V[location.hash.slice(1)]||home)();scrollTo(0,0)}
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.c)return pickPoint(b);
  if(b.dataset.n)return nameIt(b);
+ if(b.dataset.r)return duoPick(b);
  if(b.dataset.del){const c=S.mine.splice(+b.dataset.del,1)[0];delete S.p[c.id];save();return home()}
- const d=b.dataset.do;if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}else if(d==='nextk'){run.i++;work();scrollTo(0,0)}else if(d==='how'&&!run.lock)how('')});
+ const d=b.dataset.do;if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}else if(d==='nextk'){run.i++;work();scrollTo(0,0)}else if(d==='how'&&!run.lock)how('');else if(d==='rhow'&&!run.lock)duoHow('Here’s how it works out.');else if(d==='nextr')duoNext();else if(d==='nextp'){run.i++;dash()}});
 app.addEventListener('change',e=>{const d=e.target.dataset.deck;if(!d)return;S.off=e.target.checked?S.off.filter(x=>x!==d):[...S.off,d];save();const y=scrollY;home();scrollTo(0,y);$('#d-'+d)?.focus({preventScroll:true})});
-app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='kf')return check();const q=$('#q').value.trim(),a=$('#a').value.trim();if(!q||!a)return;S.mine.push({id:'mine:'+Date.now(),q,a});save();const y=scrollY;home();scrollTo(0,y);$('#q').focus({preventScroll:true})});
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='kf')return check();if(e.target.id==='rf')return duoCheck();const q=$('#q').value.trim(),a=$('#a').value.trim();if(!q||!a)return;S.mine.push({id:'mine:'+Date.now(),q,a});save();const y=scrollY;home();scrollTo(0,y);$('#q').focus({preventScroll:true})});
 addEventListener('hashchange',route);
 const start=d=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch{}if(d?.S)S={...S,...d.S};route()};
 window.claude?.hot?.snapshot?.(()=>({S}));
