@@ -53,10 +53,11 @@ input[type=text]{display:block;width:100%;margin-top:6px;font:400 17px Rubik,sys
 .nuts{position:fixed;inset:0;overflow:hidden;z-index:9;pointer-events:none}.nuts.play{pointer-events:auto}
 .nuts svg{position:absolute;left:0;top:var(--y);width:var(--w);transform:translateX(-160px);animation:fly var(--t) var(--d) linear both}
 .nuts.peek svg{animation:peek .9s var(--d) ease-in-out both}
-.nuts i{position:absolute;inset:0;background:#4527d9;transform:translateX(-101%);animation:sweep 1.05s .12s ease-in-out both}
+.nuts .paint{left:-25vw;top:0;width:150vw;height:100%;transform:translateX(-102%);animation:none}
+.nuts b{position:absolute;left:0;top:var(--y);width:var(--w);height:var(--w);border-radius:50%;background:var(--c);transform:translateX(-160px);animation:fly var(--t) var(--d) linear both}
+.nuts.peek b{animation:peek .9s var(--d) ease-in-out both}
 @keyframes fly{from{transform:translateX(-160px) rotate(0)}to{transform:translateX(calc(100vw + 60px)) rotate(var(--r))}}
 @keyframes peek{0%,100%{transform:translateX(-160px) rotate(-40deg)}50%{transform:translateX(var(--x)) rotate(var(--r))}}
-@keyframes sweep{0%{transform:translateX(-101%)}42%,58%{transform:none}100%{transform:translateX(101%)}}
 .msg{min-height:28px;font-weight:500;text-align:center;margin:0 auto 8px}
 .big{font-size:72px;font-weight:700;line-height:1;margin:0 0 8px}
 .mine{list-style:none;padding:0;margin:10px 0}.mine li{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:2px solid var(--soft);padding:6px 0;overflow-wrap:anywhere}
@@ -148,13 +149,23 @@ const halt=()=>{live++;timers.forEach(clearTimeout);timers=[]};
 const PEANUT='<svg viewBox="0 0 110 170" style="STYLE"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="6" stroke-linecap="round"/></svg>';
 const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches,rnd=(a,b)=>a+Math.random()*(b-a);
 let nutBox=null;
+const PAINT=['#ff5fa2','#b52be0','#6f54ff','#35209e'],DROPS=['#ff5fa2','#d14bff','#7d65ff','#4fa3ff','#ffc917'];
+/* one full-height layer of paint: solid across the screen, with rounded splashes on both edges */
+function paint(c){
+ const edge=(x,s)=>{let y=s>0?0:100,o='';while(s>0?y<100:y>0){const n=s>0?Math.min(100,y+rnd(7,17)):Math.max(0,y-rnd(7,17)),k=x+s*rnd(4,29);o+=`C${k.toFixed(1)} ${y.toFixed(1)} ${k.toFixed(1)} ${n.toFixed(1)} ${x} ${n.toFixed(1)}`;y=n}return o};
+ return `<svg class="paint" viewBox="0 0 150 100" preserveAspectRatio="none"><path fill="${c}" d="M24 0H126${edge(126,1)}H24${edge(24,-1)}Z"/></svg>`;
+}
+const drops=(n,peek)=>Array.from({length:n},(_,i)=>`<b style="--y:${(rnd(0,.9)+i)/n*96}%;--w:${rnd(6,26)|0}px;--c:${DROPS[i%DROPS.length]};--t:${rnd(.45,.8).toFixed(2)}s;--d:${rnd(0,peek?.15:.4).toFixed(2)}s;--r:0deg;--x:${rnd(10,120)|0}px"></b>`).join('');
 function nuts(cls,n,ms){
  nutBox?.remove();const box=nutBox=document.createElement('div');box.className='nuts '+cls;box.setAttribute('aria-hidden','true');
- box.innerHTML=(cls==='play'?'<i></i>':'')+Array.from({length:n},(_,i)=>PEANUT.replace('STYLE',`--y:${((i+rnd(.1,.7))/n*92).toFixed(1)}%;--w:${rnd(34,68)|0}px;--t:${rnd(.55,.85).toFixed(2)}s;--d:${rnd(0,cls==='play'?.32:.15).toFixed(2)}s;--r:${rnd(200,620)*(Math.random()<.5?-1:1)|0}deg;--x:${rnd(6,70)|0}px`)).join('');
- document.body.append(box);setTimeout(()=>{box.remove();if(nutBox===box)nutBox=null},ms);
+ box.innerHTML=(cls==='play'?PAINT.map(paint).join('')+drops(26):drops(10,1))+Array.from({length:n},(_,i)=>PEANUT.replace('STYLE',`--y:${((i+rnd(.1,.7))/n*92).toFixed(1)}%;--w:${rnd(34,68)|0}px;--t:${rnd(.55,.85).toFixed(2)}s;--d:${rnd(0,cls==='play'?.32:.15).toFixed(2)}s;--r:${rnd(200,620)*(Math.random()<.5?-1:1)|0}deg;--x:${rnd(6,70)|0}px`)).join('');
+ document.body.append(box);
+ /* colours pour in one after another, then peel away in reverse so each one shows twice */
+ const T=1300;box.querySelectorAll('.paint').forEach((e,k)=>{const a=k*75/T,z=(690+(3-k)*75)/T,m=x=>({transform:`translateX(${x}%)`});
+  e.animate([{...m(-102),offset:0},{...m(-102),offset:a,easing:'cubic-bezier(.3,.1,.3,1)'},{...m(0),offset:a+380/T},{...m(0),offset:z,easing:'cubic-bezier(.6,0,.7,.6)'},{...m(102),offset:Math.min(1,z+380/T)},{...m(102),offset:1}],{duration:T,fill:'both'})});setTimeout(()=>{box.remove();if(nutBox===box)nutBox=null},ms);
 }
-/* peanuts fly in from the left, a violet curtain covers the switch, then the game appears */
-function playGame(v){if(calm())return go(v);if(nutBox?.classList.contains('play'))return;nuts('play',16,1250);setTimeout(()=>go(v),640)}
+/* peanuts fly in from the left, waves of paint cover the switch, then the game appears */
+function playGame(v){if(calm())return go(v);if(nutBox?.classList.contains('play'))return;nuts('play',18,1320);setTimeout(()=>go(v),640)}
 const go=v=>{if(location.hash.slice(1)===v||(v==='home'&&!location.hash))route();else location.hash=v};
 
 function home(){
