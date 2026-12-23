@@ -50,6 +50,13 @@ input[type=text]{display:block;width:100%;margin-top:6px;font:400 17px Rubik,sys
 .num{display:flex;gap:10px;align-items:center}.num input[type=text]{margin:0;flex:1}.num span{font-weight:500}
 #kh{margin-top:12px}.why ol{margin:0 0 10px;padding-left:22px;font-weight:500}.why li{padding:3px 0}
 .why{background:var(--bg);border-radius:20px;padding:18px;margin-bottom:12px}.why p{margin:0 0 10px}.why h2{margin:0 0 8px}.why .eq{font-weight:700;font-size:19px;color:var(--pop);margin:0}
+.nuts{position:fixed;inset:0;overflow:hidden;z-index:9;pointer-events:none}.nuts.play{pointer-events:auto}
+.nuts svg{position:absolute;left:0;top:var(--y);width:var(--w);transform:translateX(-160px);animation:fly var(--t) var(--d) linear both}
+.nuts.peek svg{animation:peek .9s var(--d) ease-in-out both}
+.nuts i{position:absolute;inset:0;background:#4527d9;transform:translateX(-101%);animation:sweep 1.05s .12s ease-in-out both}
+@keyframes fly{from{transform:translateX(-160px) rotate(0)}to{transform:translateX(calc(100vw + 60px)) rotate(var(--r))}}
+@keyframes peek{0%,100%{transform:translateX(-160px) rotate(-40deg)}50%{transform:translateX(var(--x)) rotate(var(--r))}}
+@keyframes sweep{0%{transform:translateX(-101%)}42%,58%{transform:none}100%{transform:translateX(101%)}}
 .msg{min-height:28px;font-weight:500;text-align:center;margin:0 auto 8px}
 .big{font-size:72px;font-weight:700;line-height:1;margin:0 0 8px}
 .mine{list-style:none;padding:0;margin:10px 0}.mine li{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:2px solid var(--soft);padding:6px 0;overflow-wrap:anywhere}
@@ -138,6 +145,16 @@ const EL=`<svg viewBox="0 0 400 300" role="img" aria-label="A violet elephant ho
 <g transform="translate(262 150) scale(.36)"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="7" stroke-linecap="round"/></g></svg>`;
 const stage=(l,r,h)=>{app.innerHTML=`<section class="band sun stage"><div class="in"><div class="top"><button class="link" data-do="home">Leave</button><span>${l}</span><span id="r">${r}</span></div>${h}</div></section>`};
 const halt=()=>{live++;timers.forEach(clearTimeout);timers=[]};
+const PEANUT='<svg viewBox="0 0 110 170" style="STYLE"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="6" stroke-linecap="round"/></svg>';
+const calm=()=>matchMedia('(prefers-reduced-motion: reduce)').matches,rnd=(a,b)=>a+Math.random()*(b-a);
+let nutBox=null;
+function nuts(cls,n,ms){
+ nutBox?.remove();const box=nutBox=document.createElement('div');box.className='nuts '+cls;box.setAttribute('aria-hidden','true');
+ box.innerHTML=(cls==='play'?'<i></i>':'')+Array.from({length:n},(_,i)=>PEANUT.replace('STYLE',`--y:${((i+rnd(.1,.7))/n*92).toFixed(1)}%;--w:${rnd(34,68)|0}px;--t:${rnd(.55,.85).toFixed(2)}s;--d:${rnd(0,cls==='play'?.32:.15).toFixed(2)}s;--r:${rnd(200,620)*(Math.random()<.5?-1:1)|0}deg;--x:${rnd(6,70)|0}px`)).join('');
+ document.body.append(box);setTimeout(()=>{box.remove();if(nutBox===box)nutBox=null},ms);
+}
+/* peanuts fly in from the left, a violet curtain covers the switch, then the game appears */
+function playGame(v){if(calm())return go(v);if(nutBox?.classList.contains('play'))return;nuts('play',16,1250);setTimeout(()=>go(v),640)}
 const go=v=>{if(location.hash.slice(1)===v||(v==='home'&&!location.hash))route();else location.hash=v};
 
 function home(){
@@ -384,10 +401,11 @@ app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return
  if(b.dataset.n)return nameIt(b);
  if(b.dataset.r)return duoPick(b);
  if(b.dataset.del){const c=S.mine.splice(+b.dataset.del,1)[0];delete S.p[c.id];save();return home()}
- const d=b.dataset.do;if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}else if(d==='nextk'){run.i++;work();scrollTo(0,0)}else if(d==='how'&&!run.lock)how('');else if(d==='rhow'&&!run.lock)duoHow('Here’s how it works out.');else if(d==='nextr')duoNext();else if(d==='nextp'){run.i++;dash()}});
+ const d=b.dataset.do;if(V[d]&&b.closest('.game'))playGame(d);else if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}else if(d==='nextk'){run.i++;work();scrollTo(0,0)}else if(d==='how'&&!run.lock)how('');else if(d==='rhow'&&!run.lock)duoHow('Here’s how it works out.');else if(d==='nextr')duoNext();else if(d==='nextp'){run.i++;dash()}});
 app.addEventListener('change',e=>{const d=e.target.dataset.deck;if(!d)return;S.off=e.target.checked?S.off.filter(x=>x!==d):[...S.off,d];save();const y=scrollY;home();scrollTo(0,y);$('#d-'+d)?.focus({preventScroll:true})});
 app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='kf')return check();if(e.target.id==='rf')return duoCheck();const q=$('#q').value.trim(),a=$('#a').value.trim();if(!q||!a)return;S.mine.push({id:'mine:'+Date.now(),q,a});save();const y=scrollY;home();scrollTo(0,y);$('#q').focus({preventScroll:true})});
 addEventListener('hashchange',route);
+app.addEventListener('pointerover',e=>{const b=e.target.closest('.game .go');if(b&&e.pointerType==='mouse'&&!b.contains(e.relatedTarget)&&!nutBox&&!calm())nuts('peek',6,1100)});
 const start=d=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch{}if(d?.S)S={...S,...d.S};route()};
 window.claude?.hot?.snapshot?.(()=>({S}));
 if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
