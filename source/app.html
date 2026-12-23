@@ -1,0 +1,184 @@
+<title>Trunk memory trainer</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="claude:search" content="A phone-sized memory and reaction app. You recall flashcards that come back on a spaced schedule, race a one-minute unit circle game, and test reaction time by tapping peanuts but not mice. Bright yellow with a big violet elephant. Also known as spaced repetition, flashcards, brain training or go/no-go game.">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--sun:light-dark(#ffc917,#241a4d);--bg:light-dark(#fff,#150f30);--ink:light-dark(#1b1436,#fff6d9);--soft:light-dark(#fff1bd,#30245f);--pop:light-dark(#4a2bff,#ffc917);--onpop:light-dark(#fff,#1b1436);--bad:light-dark(#b3123f,#ff9db5)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{min-height:100%}
+body{background:var(--bg);color:var(--ink);font:400 17px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.in{max-width:920px;margin:auto}
+.sun{background:var(--sun);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
+.hero{padding-bottom:0;overflow:hidden}
+.hero .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:end}
+.hero .say{align-self:center;padding-bottom:20px}
+.hero svg{display:block;width:100%;max-height:340px}
+h1{font-size:clamp(36px,8vw,52px);line-height:1.05;margin:0 0 12px;font-weight:700;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;margin:0 0 14px}
+h3{font-size:19px;margin:0 0 2px}
+p{margin:0 0 14px;max-width:62ch}
+button,.btn{font:500 17px/1.2 Rubik,system-ui,sans-serif;min-height:48px;padding:12px 20px;border:0;border-radius:14px;background:var(--soft);color:var(--ink);cursor:pointer;touch-action:manipulation}
+button.go{background:var(--pop);color:var(--onpop)}
+button:focus-visible,input:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--pop);outline-offset:3px}
+button.link{background:none;padding:12px 0;text-decoration:underline;text-underline-offset:4px}
+a{color:inherit;text-underline-offset:3px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.game{display:grid;grid-template-columns:1fr auto;gap:4px 16px;align-items:center;padding:18px 0;border-top:2px solid var(--soft)}
+.game p{margin:0}.game small{grid-column:1;font-size:15px}
+label{display:block;font-weight:500;margin-bottom:12px}
+input[type=text]{display:block;width:100%;margin-top:6px;font:400 17px Rubik,system-ui,sans-serif;min-height:48px;padding:10px 14px;border:2px solid var(--ink);border-radius:12px;background:var(--bg);color:var(--ink)}
+.pick{display:inline-flex;gap:8px;align-items:center;min-height:44px;margin:0 16px 0 0}
+.pick input{width:22px;height:22px;accent-color:var(--pop)}
+.stage{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column}
+.stage>.in{width:100%;max-width:560px;flex:1;display:flex;flex-direction:column}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;font-weight:500;font-variant-numeric:tabular-nums}
+.card{flex:1;max-height:440px;min-height:270px;background:var(--bg);border-radius:26px;padding:26px;display:flex;flex-direction:column;justify-content:center;text-align:center;margin-bottom:16px;overflow-wrap:anywhere}
+.card span{font-size:15px}.card b{font-size:clamp(26px,7vw,36px);line-height:1.2;font-weight:700}
+.card hr{width:60px;border:0;border-top:4px solid var(--pop);margin:20px auto}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.two button{background:var(--bg);min-height:60px;padding:10px 6px}
+.two button.go,.two button.right{background:var(--pop);color:var(--onpop)}.two button.wrong{color:var(--bad);text-decoration:line-through}
+.circle{width:100%;max-width:360px;margin:0 auto 8px;display:block}
+.pad{flex:1;min-height:360px;max-height:560px;width:100%;border-radius:26px;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:12px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
+.pad svg{width:190px;height:190px}
+.msg{min-height:28px;font-weight:500;text-align:center;margin:0 auto 8px}
+.big{font-size:72px;font-weight:700;line-height:1;margin:0 0 8px}
+.mine{list-style:none;padding:0;margin:10px 0}.mine li{display:flex;justify-content:space-between;gap:12px;align-items:center;border-top:2px solid var(--soft);padding:6px 0;overflow-wrap:anywhere}
+summary{min-height:44px;cursor:pointer;font-weight:500;padding-block:10px}
+</style>
+<main id="app"></main>
+<script>
+{
+/* ---- CONTENT: add a topic here and it appears in the app ---- */
+const DECKS=[
+ {id:'pre',name:'Precalculus',cards:[
+  ['Pythagorean identity','sin²θ + cos²θ = 1'],['tan θ in terms of sine and cosine','sin θ / cos θ'],
+  ['1 + tan²θ = ?','sec²θ'],['sin(2θ) = ?','2 sin θ cos θ'],['cos(2θ), using both sine and cosine','cos²θ − sin²θ'],
+  ['sin(A + B) = ?','sin A cos B + cos A sin B'],['cos(A + B) = ?','cos A cos B − sin A sin B'],
+  ['Degrees to radians: multiply by…','π / 180'],['Period of y = sin(bx), b > 0','2π / b'],
+  ['Quadratic formula','x = (−b ± √(b² − 4ac)) / 2a'],['log(xy) = ?','log x + log y'],['Law of cosines: c² = ?','a² + b² − 2ab cos C']]},
+ {id:'his',name:'US history since 1877',cards:[
+  ['Year Reconstruction ended','1877'],['Year of the Spanish–American War','1898'],['Amendment that gave women the vote, and its year','19th Amendment, 1920'],
+  ['Year of the stock market crash that opened the Great Depression','1929'],['Date of the attack on Pearl Harbor','December 7, 1941'],
+  ['Case that ruled school segregation unconstitutional, and its year','Brown v. Board of Education, 1954'],['Year the Civil Rights Act banned segregation in public places','1964'],['Year of the first Moon landing','1969']]}];
+const GAPS=[1,3,7,14,30,60], KEY='trunk1', $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const day=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
+let S={p:{},mine:[],off:[],best:0,rt:0},live=0,timers=[],run=null;
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const later=(f,ms)=>timers.push(setTimeout(f,ms));
+const cards=()=>[...DECKS.flatMap(d=>d.cards.map(c=>({id:d.id+':'+c[0],deck:d.id,name:d.name,q:c[0],a:c[1]}))),...S.mine.map(c=>({...c,deck:'mine',name:'My cards'}))].filter(c=>!S.off.includes(c.deck));
+const queue=()=>{const all=cards(),t=day();return [...shuf(all.filter(c=>S.p[c.id]&&S.p[c.id].due<=t)),...all.filter(c=>!S.p[c.id])].slice(0,10)};
+const EL=`<svg viewBox="0 0 400 300" role="img" aria-label="A violet elephant holding a peanut"><g>
+<path d="M120 70C60 10-10 60 8 150c10 60 70 90 122 50z" fill="#5b3dff"/><path d="M112 92C72 56 26 84 36 146c8 40 50 56 86 34z" fill="#ff9ec0"/>
+<path d="M280 70c60-60 130-10 112 80-10 60-70 90-122 50z" fill="#4527d9"/><path d="M288 92c40-36 86-8 76 54-8 40-50 56-86 34z" fill="#e97ba4"/>
+<path d="M92 300c0-50 20-80 40-90h136c22 10 42 40 42 90z" fill="#4527d9"/>
+<path d="M200 28c66 0 100 46 98 104-2 50-30 84-56 96H158c-26-12-54-46-56-96C100 74 134 28 200 28z" fill="#6f54ff"/>
+<path d="M200 28c66 0 100 46 98 104-2 50-30 84-56 96h-22c50-60 50-150-20-200z" fill="#5b3dff"/>
+<path d="M150 190c-10 30-4 44 12 50l8-44zM250 190c10 30 4 44-12 50l-8-44z" fill="#fff"/>
+<path d="M166 138c0-24 68-24 68 0 4 60-4 84 22 92 18 4 26-8 26-22l24 2c2 36-22 56-54 52-62-6-80-60-86-124z" fill="#7d65ff"/>
+<path d="M172 162q28 12 60 0M174 186q28 12 58 0M184 210q26 8 52-4" fill="none" stroke="#4527d9" stroke-width="4" stroke-linecap="round"/>
+<circle cx="146" cy="122" r="13" fill="#1b1436"/><circle cx="254" cy="122" r="13" fill="#1b1436"/><circle cx="142" cy="117" r="4" fill="#fff"/><circle cx="250" cy="117" r="4" fill="#fff"/>
+<path d="M128 96q16-12 32-2M240 94q16-10 32 2" fill="none" stroke="#1b1436" stroke-width="5" stroke-linecap="round"/></g>
+<g transform="translate(262 150) scale(.36)"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="7" stroke-linecap="round"/></g></svg>`;
+const NUT=`<svg viewBox="0 0 120 170" aria-hidden="true"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M70 9c22 4 30 24 24 43-5 18-5 26 4 44 14 34-8 64-42 60 40-20 34-46 20-70-10-20 14-50-6-77z" fill="#b96d26"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0M44 52q10 6 22 0" fill="none" stroke="#8f4f17" stroke-width="5" stroke-linecap="round"/></svg>`;
+const MOUSE=`<svg viewBox="0 0 170 170" aria-hidden="true"><path d="M126 130q50 4 34-50" fill="none" stroke="#e97ba4" stroke-width="8" stroke-linecap="round"/><circle cx="42" cy="48" r="28" fill="#8b8798"/><circle cx="112" cy="48" r="28" fill="#74708a"/><circle cx="42" cy="50" r="16" fill="#ff9ec0"/><circle cx="112" cy="50" r="16" fill="#e97ba4"/><path d="M77 40c40 0 58 36 54 72-3 30-28 44-54 44s-51-14-54-44c-4-36 14-72 54-72z" fill="#9b97a8"/><circle cx="58" cy="92" r="8" fill="#1b1436"/><circle cx="96" cy="92" r="8" fill="#1b1436"/><ellipse cx="77" cy="116" rx="10" ry="7" fill="#e97ba4"/></svg>`;
+const stage=(l,r,h)=>{app.innerHTML=`<section class="band sun stage"><div class="in"><div class="top"><button class="link" data-do="home">Leave</button><span>${l}</span><span id="r">${r}</span></div>${h}</div></section>`};
+const halt=()=>{live++;timers.forEach(clearTimeout);timers=[]};
+const go=v=>{if(location.hash.slice(1)===v||(v==='home'&&!location.hash))route();else location.hash=v};
+
+function home(){
+ const all=cards(),t=day(),due=all.filter(c=>S.p[c.id]&&S.p[c.id].due<=t).length,n=queue().length,known=all.filter(c=>S.p[c.id]?.box>=3).length;
+ const next=Math.min(...all.filter(c=>S.p[c.id]).map(c=>S.p[c.id].due))-t;
+ const decks=[...DECKS,...(S.mine.length?[{id:'mine',name:'My cards'}]:[])];
+ app.innerHTML=`<section class="band sun hero"><div class="in"><div class="say"><h1>${n?`${n} card${n>1?'s':''} to recall`:all.length?'All caught up':'No topics switched on'}</h1>
+ <p>${n?(due?`${due} due back today. The rest are new.`:'Answer in your head, then check. Two minutes or so.'):all.length?`Next cards come back ${next===1?'tomorrow':`in ${next} days`}. Play a game instead.`:'Pick a topic below to get cards.'}</p>
+ ${n?'<button class="go" data-do="recall">Start recalling</button>':''}</div>${EL}</div></section>
+ <section class="band"><div class="in"><h2>Games</h2>
+ <div class="game"><div><h3>Unit circle dash</h3><p>Name the point before the minute runs out.</p><small>${S.best?`Best: ${S.best}`:'Not played yet'}</small></div><button class="go" data-do="circle">Play</button></div>
+ <div class="game"><div><h3>Peanut or mouse</h3><p>Tap peanuts fast. Never tap the mouse.</p><small>${S.rt?`Best: ${S.rt} ms`:'Not played yet'}</small></div><button class="go" data-do="react">Play</button></div></div></section>
+ <section class="band" style="background:var(--soft)"><div class="in"><h2>Your cards</h2><p>${known} of ${all.length} cards remembered for a week or more.</p>
+ <div>${decks.map(d=>`<label class="pick"><input type="checkbox" id="d-${d.id}" data-deck="${d.id}" ${S.off.includes(d.id)?'':'checked'}>${d.name}</label>`).join('')}</div>
+ <form id="add" style="margin-top:14px"><label>Question<input type="text" id="q" maxlength="200" autocomplete="off" required></label><label>Answer<input type="text" id="a" maxlength="200" autocomplete="off" required></label><button class="go">Add card</button></form>
+ ${S.mine.length?`<ul class="mine">${S.mine.map((c,i)=>`<li><span>${esc(c.q)}: ${esc(c.a)}</span><button class="link" data-del="${i}" aria-label="Delete ${esc(c.q)}">Delete</button></li>`).join('')}</ul>`:''}</div></section>
+ <section class="band"><div class="in"><h2>What the research supports</h2>
+ <p><b>Card recall: strong.</b> A review of ten study methods rated self-testing and spreading practice out as the two most useful. <a href="https://doi.org/10.1177/1529100612453266">Dunlosky and others, 2013</a></p>
+ <p><b>Unit circle dash: partly.</b> It is self-testing, which is well supported. The one-minute clock is just for fun.</p>
+ <p><b>Peanut or mouse: weak beyond the game.</b> It measures your reaction time, and practice should make you better at it. A major review found little evidence that brain games improve everyday thinking. <a href="https://doi.org/10.1177/1529100616661983">Simons and others, 2016</a></p>
+ <p>Progress is saved only in this browser on this device.</p></div></section>`;
+}
+function recall(){const q=queue();if(!q.length)return go('home');run={q,i:0,ok:0,seen:new Set,undo:null};ask()}
+function ask(show){
+ const c=run.q[run.i];
+ if(!c){stage('Done','',`<div class="card"><p class="big">${run.ok}/${run.seen.size}</p><b>remembered first time</b><p style="margin:16px auto 0">Remembered cards come back after a longer gap each time. Missed ones return tomorrow.</p></div><button class="go" data-do="home">Finish</button>${run.undo?'<button class="link" data-do="undo">Undo last answer</button>':''}`);return}
+ stage(`${run.i+1} of ${run.q.length}`,'',`<div class="card"><span>${c.name}</span><b>${esc(c.q)}</b>${show?`<hr><b>${esc(c.a)}</b>`:''}</div>${show?'<div class="two"><button data-do="miss">Forgot it</button><button class="go" data-do="got">Got it</button></div>':'<button class="go" data-do="show">Show answer</button>'}${run.undo&&!show?'<button class="link" data-do="undo">Undo last answer</button>':''}`);
+ $('.go').focus({preventScroll:true});
+}
+function grade(ok){
+ const c=run.q[run.i],old=S.p[c.id],first=!run.seen.has(c.id);
+ run.undo={id:c.id,old,i:run.i,len:run.q.length,ok:run.ok,first};
+ if(first){run.seen.add(c.id);const box=ok?Math.min((old?.box??-1)+1,5):-1;S.p[c.id]={box,due:day()+(ok?GAPS[box]:1)};if(ok)run.ok++}
+ if(!ok)run.q.push(c);run.i++;save();ask();
+}
+function undo(){const u=run.undo;if(!u)return;if(u.old)S.p[u.id]=u.old;else if(u.first)delete S.p[u.id];run.q.length=u.len;run.i=u.i;run.ok=u.ok;if(u.first)run.seen.delete(u.id);run.undo=null;save();ask(true)}
+
+const H='1/2',R2='√2/2',R3='√3/2',neg=s=>s==='0'?s:s[0]==='−'?s.slice(1):'−'+s;
+const PTS=[[0,'0','1','0'],[30,'π/6',R3,H],[45,'π/4',R2,R2],[60,'π/3',H,R3],[90,'π/2','0','1'],[120,'2π/3',neg(H),R3],[135,'3π/4',neg(R2),R2],[150,'5π/6',neg(R3),H],[180,'π','−1','0'],[210,'7π/6',neg(R3),neg(H)],[225,'5π/4',neg(R2),neg(R2)],[240,'4π/3',neg(H),neg(R3)],[270,'3π/2','0','−1'],[300,'5π/3',H,neg(R3)],[315,'7π/4',R2,neg(R2)],[330,'11π/6',R3,neg(H)]];
+const txt=(x,y)=>`(${x}, ${y})`;
+function choices([d,,x,y]){
+ if(d%90===0)return shuf(['(1, 0)','(0, 1)','(−1, 0)','(0, −1)']);
+ return shuf(d%45===0?[txt(x,y),txt(neg(x),y),txt(x,neg(y)),txt(neg(x),neg(y))]:[txt(x,y),txt(y,x),txt(neg(x),y),txt(x,neg(y))]);
+}
+function circle(){run={score:0,end:Date.now()+6e4,q:shuf(PTS),lock:false};const me=live;dash();const tick=()=>{if(me!==live)return;const s=Math.ceil((run.end-Date.now())/1000);if(s<=0&&!run.lock)return dashEnd();if($('#r')&&!run.lock)$('#r').textContent=Math.max(s,0)+' s';later(tick,150)};tick()}
+function dash(){
+ if(!run.q.length)run.q=shuf(PTS);
+ const p=run.p=run.q.shift(),a=p[0]*Math.PI/180,x=150+110*Math.cos(a),y=150-110*Math.sin(a);run.lock=false;
+ stage(`Score ${run.score}`,Math.max(0,Math.ceil((run.end-Date.now())/1000))+' s',`<svg class="circle" viewBox="0 0 300 300" role="img" aria-label="Unit circle, angle ${p[1]}"><circle cx="150" cy="150" r="110" fill="var(--bg)" stroke="var(--ink)" stroke-width="5"/><path d="M20 150H280M150 20V280" stroke="var(--ink)" stroke-width="2" opacity=".45"/>${PTS.map(q=>{const t=q[0]*Math.PI/180;return `<circle cx="${150+110*Math.cos(t)}" cy="${150-110*Math.sin(t)}" r="5" fill="var(--ink)"/>`}).join('')}<path d="M150 150L${x} ${y}" stroke="var(--pop)" stroke-width="7" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="14" fill="var(--pop)"/></svg>
+ <p class="msg" id="m" aria-live="polite">What point is at ${p[1]} (${p[0]}°)?</p><div class="two">${choices(p).map(c=>`<button data-c="${c}">${c}</button>`).join('')}</div>`);
+}
+function pickPoint(b){
+ if(run.lock)return;run.lock=true;const good=txt(run.p[2],run.p[3]),ok=b.dataset.c===good,wait=ok?250:1800;
+ document.querySelectorAll('[data-c]').forEach(e=>{if(e.dataset.c===good)e.classList.add('right')});
+ if(ok)run.score++;else{b.classList.add('wrong');$('#m').textContent=`${run.p[1]} is ${good}`;run.q.splice(2,0,run.p);run.end+=wait}
+ later(()=>Date.now()>=run.end?dashEnd():dash(),wait);
+}
+function dashEnd(){halt();const nb=run.score>S.best;if(nb){S.best=run.score;save()}stage('Time','',`<div class="card"><p class="big">${run.score}</p><b>${nb?'New best':`Best is ${S.best}`}</b></div><div class="two"><button data-do="circle">Play again</button><button class="go" data-do="home">Finish</button></div>`)}
+
+function react(){run={kinds:shuf([...Array(7).fill(1),0,0,0]),i:0,t:[],hit:0,miss:0,on:false};
+ stage('Peanut or mouse','',`<p class="msg" id="m" aria-live="polite">Tap peanuts. Leave mice alone.</p><button class="pad" id="pad">Tap to begin</button>`);
+ const pad=$('#pad');pad.addEventListener('pointerdown',e=>{e.preventDefault();tap()});pad.addEventListener('keydown',e=>{if((e.key===' '||e.key==='Enter')&&!e.repeat){e.preventDefault();tap()}});run.state='ready'}
+function wait(){
+ if(run.i>=run.kinds.length)return reactEnd();
+ run.state='wait';$('#pad').textContent='Wait…';$('#r').textContent=`${run.i+1} of 10`;
+ later(()=>{const k=run.kinds[run.i];$('#pad').innerHTML=k?NUT:MOUSE;run.state='on';run.at=performance.now();requestAnimationFrame(t=>{run.at=Math.max(run.at,t)});
+  later(()=>{if(k)run.miss++;$('#m').textContent=k?'Too slow, that was a peanut':'Good, you left the mouse alone';next()},k?1500:1100)},900+Math.random()*1900);
+}
+function next(){timers.forEach(clearTimeout);timers=[];run.state='gap';run.i++;later(wait,700)}
+function tap(){
+ if(run.state==='ready')return wait();
+ if(run.state==='wait'){timers.forEach(clearTimeout);timers=[];run.state='gap';$('#m').textContent='Too soon. Wait for the picture.';return later(wait,900)}
+ if(run.state!=='on')return;
+ if(run.kinds[run.i]){const ms=Math.max(1,Math.round(performance.now()-run.at));run.t.push(ms);$('#m').textContent=ms+' ms'}else{run.hit++;$('#m').textContent='That was a mouse'}
+ next();
+}
+function reactEnd(){
+ const t=[...run.t].sort((a,b)=>a-b),mid=t.length?Math.round((t[(t.length-1)>>1]+t[t.length>>1])/2):0,clean=!run.hit&&!run.miss,nb=clean&&mid&&(!S.rt||mid<S.rt);if(nb){S.rt=mid;save()}
+ stage('Done','',`<div class="card"><p class="big">${mid||'–'}</p><b>ms, your middle time</b><p style="margin:16px auto 0">${nb?'New best. ':''}${clean?'No mistakes.':`Mice tapped: ${run.hit}. Peanuts missed: ${run.miss}. Only a clean round counts as a best.`}</p></div><div class="two"><button data-do="react">Play again</button><button class="go" data-do="home">Finish</button></div>`);
+}
+const V={home,recall,circle,react};
+function route(){halt();(V[location.hash.slice(1)]||home)();scrollTo(0,0)}
+app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.c)return pickPoint(b);
+ if(b.dataset.del){const c=S.mine.splice(+b.dataset.del,1)[0];delete S.p[c.id];save();return home()}
+ const d=b.dataset.do;if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo()});
+app.addEventListener('change',e=>{const d=e.target.dataset.deck;if(!d)return;S.off=e.target.checked?S.off.filter(x=>x!==d):[...S.off,d];save();const y=scrollY;home();scrollTo(0,y);$('#d-'+d)?.focus({preventScroll:true})});
+app.addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim(),a=$('#a').value.trim();if(!q||!a)return;S.mine.push({id:'mine:'+Date.now(),q,a});save();const y=scrollY;home();scrollTo(0,y);$('#q').focus({preventScroll:true})});
+addEventListener('hashchange',route);
+const start=d=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch{}if(d?.S)S={...S,...d.S};route()};
+window.claude?.hot?.snapshot?.(()=>({S}));
+if(window.claude?.hot?.ready)window.claude.hot.ready(start);else start(window.claude?.hot?.data??{});
+}
+</script>
