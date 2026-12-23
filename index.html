@@ -173,7 +173,8 @@ const EL=`<svg viewBox="0 0 400 300" role="img" aria-label="A violet elephant ho
 <g transform="translate(262 150) scale(.36)"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="7" stroke-linecap="round"/></g></svg>`;
 /* his feet, dangling over the edge of the home banner (home screen only, not the icon) */
 const leg=x=>`<g class="leg" style="--h:${x}px"><path d="M${x-27} 282c0-34 54-34 54 0v56q0 16-16 16h-22q-16 0-16-16z" fill="#6f54ff"/><path d="M${x+8} 257c12 3 19 11 19 25v56q0 16-16 16h-8c10-22 13-62 5-97z" fill="#5b3dff"/><path d="M${x-22} 353c-2-14 13-14 12 1zM${x-6} 354c-1-15 13-15 12 0zM${x+10} 354c-1-15 14-15 12-1z" fill="#ffc9da"/></g>`;
-const SIT=EL.replace('</svg>',leg(150)+leg(246)+'</svg>');
+const HAT='<g transform="translate(172 36) rotate(-13)"><path d="M-23-2L-27-44Q0-52 27-44L23-2Q0 5-23-2z" fill="#ff5fa2"/><path d="M8-48Q18-47 27-44L23-2Q15 1 5 2 12-22 8-48z" fill="#d93f83"/><path d="M-24-16Q0-9 24-16L23-4Q0 3-23-4z" fill="#ffc917"/><ellipse cx="0" cy="0" rx="41" ry="8.5" fill="#ff5fa2"/><path d="M-41 0a41 8.5 0 0 0 82 0q-41 9-82 0z" fill="#d93f83"/><path d="M-23-3Q0 5 23-3L23.500-8Q0 0-23.500-8z" fill="#ffc917"/></g>';
+const SIT=EL.replace('</svg>',HAT+leg(150)+leg(246)+'</svg>');
 /* ---- Decoration: shapes that hang around in the empty spots. bit(shape, colour, css position) ---- */
 const SHAPE={
  cloud:['0 0 120 64',c=>`<g fill="${c}"><circle cx="30" cy="42" r="20"/><circle cx="58" cy="28" r="26"/><circle cx="89" cy="41" r="21"/><rect x="30" y="38" width="59" height="24"/></g><path d="M40 24a20 20 0 0 1 18-14M20 38a11 11 0 0 1 8-8" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="4" stroke-linecap="round"/>`],
