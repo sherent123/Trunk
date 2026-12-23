@@ -25,6 +25,11 @@ body{background:var(--bg);color:var(--ink);font:400 17px/1.5 Rubik,system-ui,san
 @keyframes bob{from{transform:translate(-5px,3px)}to{transform:translate(6px,-5px)}}
 @media(prefers-reduced-motion:reduce){.bob{animation:none}}
 .stage{padding-bottom:100px}.foot{padding-bottom:150px}
+.cards{padding-top:78px}
+summary{display:flex;justify-content:space-between;align-items:center;list-style:none;min-height:56px;padding:0}summary::-webkit-details-marker{display:none}summary h2{margin:0}
+.chev{width:44px;height:44px;padding:9px;border-radius:14px;background:var(--pop);fill:none;stroke:var(--onpop);stroke-width:3;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s}
+details[open] .chev{transform:rotate(180deg)}details[open] summary{margin-bottom:14px}
+.games:has(details:not([open])) .deco svg+svg{display:none}
 .leg{transform-box:view-box;transform-origin:var(--h) 280px;animation:swing 2.6s ease-in-out infinite alternate}.leg+.leg{animation-duration:2.1s;animation-delay:-1.2s}
 @keyframes swing{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
 @media(prefers-reduced-motion:reduce){.leg{animation:none}}
@@ -176,8 +181,8 @@ const SHAPE={
 const bit=(k,c,css,cls='')=>`<svg class="bit ${cls}" viewBox="${SHAPE[k][0]}" aria-hidden="true" style="${css}">${SHAPE[k][1](c)}</svg>`,deco=(...b)=>`<div class="deco">${b.map(x=>bit(...x)).join('')}</div>`;
 const PK='#ff5fa2',MG='#c04bf0',VI='#8f7bff',BL='#4fa3ff',GO='#ffc917',TE='#3fd6c6';
 const D_HERO=deco(['cloud',PK,'width:104px;right:16px;bottom:252px','bob'],['cloud',BL,'width:112px;left:-26px;bottom:14px','bob b2'],['cloud',MG,'width:104px;right:-24px;bottom:26px','bob'],['spark',GO,'width:22px;right:122px;bottom:264px'],['spark',TE,'width:18px;right:14px;top:64px'],['dots',VI,'width:24px;left:52%;bottom:232px']),
- D_GAMES=deco(['planet',PK,'width:64px;right:20px;top:18px','bob'],['ring',TE,'width:32px;left:-17px;top:31%'],['tri',GO,'width:32px;right:-17px;top:46%'],['ring',PK,'width:34px;right:-19px;top:78%'],['tri',BL,'width:30px;left:-17px;top:67%']),
- D_CARDS=deco(['cloud',VI,'width:100px;right:-14px;top:12px','bob'],['spark',GO,'width:20px;right:104px;top:24px'],['ring',PK,'width:32px;left:-18px;top:52%']),
+ D_GAMES=deco(['planet',PK,'width:64px;right:max(calc(50% - 402px),calc(max(5vw,16px) + 58px));top:36px','bob'],['ring',TE,'width:32px;left:-17px;top:31%'],['tri',GO,'width:32px;right:-17px;top:46%'],['ring',PK,'width:34px;right:-19px;top:78%'],['tri',BL,'width:30px;left:-17px;top:67%']),
+ D_CARDS=deco(['cloud',VI,'width:100px;right:-14px;top:12px','bob'],['spark',GO,'width:20px;right:98px;top:62px'],['ring',PK,'width:32px;left:-22px;top:52%']),
  D_FOOT=deco(['spark',PK,'width:26px;right:26px;top:38px'],['cloud',BL,'width:180px;right:-30px;bottom:-14px','bob b2'],['cloud',PK,'width:170px;left:-34px;bottom:-12px','bob'],['cloud',VI,'width:190px;left:calc(50% - 95px);bottom:-34px'],['spark',GO,'width:26px;left:46%;bottom:98px'],['dots',TE,'width:30px;right:22%;bottom:104px'],['ring',MG,'width:26px;left:20%;bottom:102px']),
  D_STAGE=deco(['cloud',BL,'width:120px;left:-26px;bottom:-8px','bob'],['cloud',PK,'width:140px;right:-28px;bottom:-14px','bob b2'],['spark',GO,'width:22px;left:34%;bottom:44px'],['tri',TE,'width:20px;left:52%;bottom:18px'],['dots',VI,'width:28px;right:29%;bottom:50px']);
 const PIP=[['spark',PK],['wave',TE],['dots',GO],['spark',BL]].map(([k,c],i)=>bit(k,c,`width:${k==='wave'?54:24}px;right:104px;bottom:14px`));
@@ -205,6 +210,7 @@ function nuts(cls,n,ms){
 function playGame(v){if(calm())return go(v);if(nutBox?.classList.contains('play'))return;nuts('play',18,1320);setTimeout(()=>go(v),640)}
 const go=v=>{if(location.hash.slice(1)===v||(v==='home'&&!location.hash))route();else location.hash=v};
 
+let gamesOpen=false,fromGame=false; // closed each time the app opens, stays open while you play
 function home(){
  const all=cards(),t=day(),due=all.filter(c=>S.p[c.id]&&S.p[c.id].due<=t).length,n=queue().length,known=all.filter(c=>S.p[c.id]?.box>=3).length;
  const next=Math.min(...all.filter(c=>S.p[c.id]).map(c=>S.p[c.id].due))-t;
@@ -212,16 +218,16 @@ function home(){
  app.innerHTML=`<section class="band sun hero">${D_HERO}<div class="in"><div class="say"><h1>${n?`${n} card${n>1?'s':''} to recall`:all.length?'All caught up':'No topics switched on'}</h1>
  <p>${n?(due?`${due} due back today. The rest are new.`:'Answer in your head, then check. Two minutes or so.'):all.length?`Next cards come back ${next===1?'tomorrow':`in ${next} days`}. Play a game instead.`:'Pick a topic below to get cards.'}</p>
  ${n?'<button class="go" data-do="recall">Start recalling</button>':''}</div>${SIT}</div></section>
- <section class="band">${D_GAMES}<div class="in"><h2>Games</h2>
+ <section class="band cards" style="background:var(--soft)">${D_CARDS}<div class="in"><h2>Your cards</h2><p>${known} of ${all.length} cards remembered for a week or more.</p>
+ <div>${decks.map(d=>`<label class="pick"><input type="checkbox" id="d-${d.id}" data-deck="${d.id}" ${S.off.includes(d.id)?'':'checked'}>${d.name}</label>`).join('')}</div>
+ <form id="add" style="margin-top:14px"><label>Question<input type="text" id="q" maxlength="200" autocomplete="off" required></label><label>Answer<input type="text" id="a" maxlength="200" autocomplete="off" required></label><button class="go">Add card</button>${bit('wave',TE,'width:88px;right:8px;bottom:12px')}${bit('ring',GO,'width:24px;right:116px;bottom:12px')}</form>
+ ${S.mine.length?`<ul class="mine">${S.mine.map((c,i)=>`<li><span>${esc(c.q)}: ${esc(c.a)}</span><button class="link" data-del="${i}" aria-label="Delete ${esc(c.q)}">Delete</button></li>`).join('')}</ul>`:''}</div></section>
+ <section class="band games">${D_GAMES}<div class="in"><details id="gm" ${gamesOpen?'open':''}><summary><h2>Games</h2><svg class="chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary>
  <div class="game"><div><h3>Name that circuit</h3><p>See a diagram and name it. Miss one and it explains the circuit.</p><small>${S.cb?`Best: ${S.cb} of ${CIR.length}`:'Not played yet'}</small></div><button class="go" data-do="diagram">Play</button>${PIP[0]}</div>
  <div class="game"><div><h3>Kirchhoff workout</h3><p>Use KCL and KVL to work out currents and voltages. New numbers every round.</p><small>${S.kb?`Best: ${S.kb} of ${KP.length}`:'Not played yet'}</small></div><button class="go" data-do="kirchhoff">Play</button>${PIP[1]}</div>
  <div class="game"><div><h3>Real circuits</h3><p>Two op amps inside everyday gadgets. Work out what each one does and what comes out.</p><small>${S.rl?`Best: ${S.rl} of 12`:'Not played yet'}</small></div><button class="go" data-do="real">Play</button>${PIP[2]}</div>
  <div class="game"><div><h3>Unit circle dash</h3><p>Name every point on the circle. Take your time.</p><small>${S.uc?`Best: ${S.uc} of ${PTS.length}`:'Not played yet'}</small></div><button class="go" data-do="circle">Play</button>${PIP[3]}</div>
-</div></section>
- <section class="band" style="background:var(--soft)">${D_CARDS}<div class="in"><h2>Your cards</h2><p>${known} of ${all.length} cards remembered for a week or more.</p>
- <div>${decks.map(d=>`<label class="pick"><input type="checkbox" id="d-${d.id}" data-deck="${d.id}" ${S.off.includes(d.id)?'':'checked'}>${d.name}</label>`).join('')}</div>
- <form id="add" style="margin-top:14px"><label>Question<input type="text" id="q" maxlength="200" autocomplete="off" required></label><label>Answer<input type="text" id="a" maxlength="200" autocomplete="off" required></label><button class="go">Add card</button>${bit('wave',TE,'width:88px;right:8px;bottom:12px')}${bit('ring',GO,'width:24px;right:116px;bottom:12px')}</form>
- ${S.mine.length?`<ul class="mine">${S.mine.map((c,i)=>`<li><span>${esc(c.q)}: ${esc(c.a)}</span><button class="link" data-del="${i}" aria-label="Delete ${esc(c.q)}">Delete</button></li>`).join('')}</ul>`:''}</div></section>
+</details></div></section>
  <section class="band foot">${D_FOOT}<div class="in"><h2>What the research supports</h2>
  <p><b>Card recall: strong.</b> A review of ten study methods rated self-testing and spreading practice out as the two most useful. <a href="https://doi.org/10.1177/1529100612453266">Dunlosky and others, 2013</a></p>
  <p><b>Name that circuit, Kirchhoff workout, Real circuits and Unit circle dash: partly.</b> All four are self-testing, which is well supported, but these exact games haven't been studied.</p>
@@ -443,7 +449,11 @@ function duoCheck(){
 }
 function duoNext(){if(++run.j>3){const id=run.q[run.i].id;S.rs[id]=(S.rs[id]||0)+1;save();run.i++;run.j=0}duo();scrollTo(0,0)}
 const V={home,recall,circle,diagram,kirchhoff,real};
-function route(){halt();(V[location.hash.slice(1)]||home)();scrollTo(0,0)}
+function route(){
+ halt();const v=location.hash.slice(1);(V[v]||home)();scrollTo(0,0);
+ if(['circle','diagram','kirchhoff','real'].includes(v))gamesOpen=fromGame=true;else{if(fromGame&&!V[v]||fromGame&&v==='home')$('#gm').scrollIntoView();fromGame=false}
+}
+app.addEventListener('toggle',e=>{if(e.target.id==='gm')gamesOpen=e.target.open},true);
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.c)return pickPoint(b);
  if(b.dataset.n)return nameIt(b);
