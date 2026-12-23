@@ -16,7 +16,11 @@ body{background:var(--bg);color:var(--ink);font:400 17px/1.5 Rubik,system-ui,san
 .band{padding-block:28px;padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
 .in{max-width:920px;margin:auto}
 .sun{background:var(--sun);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 28px)}
-.hero{padding-bottom:0;overflow:hidden}
+.hero{padding-bottom:0;position:relative;z-index:1}
+.hero svg{overflow:visible;pointer-events:none}
+.leg{transform-box:view-box;transform-origin:var(--h) 280px;animation:swing 2.6s ease-in-out infinite alternate}.leg+.leg{animation-duration:2.1s;animation-delay:-1.2s}
+@keyframes swing{from{transform:rotate(-5deg)}to{transform:rotate(6deg)}}
+@media(prefers-reduced-motion:reduce){.leg{animation:none}}
 .hero .in{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:20px;align-items:end}
 .hero .say{align-self:center;padding-bottom:20px}
 .hero svg{display:block;width:100%;max-height:340px}
@@ -150,6 +154,9 @@ const EL=`<svg viewBox="0 0 400 300" role="img" aria-label="A violet elephant ho
 <circle cx="146" cy="122" r="13" fill="#1b1436"/><circle cx="254" cy="122" r="13" fill="#1b1436"/><circle cx="142" cy="117" r="4" fill="#fff"/><circle cx="250" cy="117" r="4" fill="#fff"/>
 <path d="M128 96q16-12 32-2M240 94q16-10 32 2" fill="none" stroke="#1b1436" stroke-width="5" stroke-linecap="round"/></g>
 <g transform="translate(262 150) scale(.36)"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="7" stroke-linecap="round"/></g></svg>`;
+/* his feet, dangling over the edge of the home banner (home screen only, not the icon) */
+const leg=x=>`<g class="leg" style="--h:${x}px"><path d="M${x-27} 282c0-34 54-34 54 0v56q0 16-16 16h-22q-16 0-16-16z" fill="#6f54ff"/><path d="M${x+8} 257c12 3 19 11 19 25v56q0 16-16 16h-8c10-22 13-62 5-97z" fill="#5b3dff"/><path d="M${x-22} 353c-2-14 13-14 12 1zM${x-6} 354c-1-15 13-15 12 0zM${x+10} 354c-1-15 14-15 12-1z" fill="#ffc9da"/></g>`;
+const SIT=EL.replace('</svg>',leg(150)+leg(246)+'</svg>');
 const stage=(l,r,h)=>{app.innerHTML=`<section class="band sun stage"><div class="in"><div class="top"><button class="link" data-do="home">Leave</button><span>${l}</span><span id="r">${r}</span></div>${h}</div></section>`};
 const halt=()=>{live++;timers.forEach(clearTimeout);timers=[]};
 const PEANUT='<svg viewBox="0 0 110 170" style="STYLE"><path d="M50 10c30-10 52 14 44 42-5 18-5 26 4 44 14 34-8 64-42 60-34-2-50-34-36-62 8-16 8-24 2-40C12 32 26 14 50 10z" fill="#d98a3d"/><path d="M40 34q14 10 32 2M36 116q20 12 44 0M42 134q14 8 32 0" fill="none" stroke="#8f4f17" stroke-width="6" stroke-linecap="round"/></svg>';
@@ -180,7 +187,7 @@ function home(){
  const decks=[...DECKS,...(S.mine.length?[{id:'mine',name:'My cards'}]:[])];
  app.innerHTML=`<section class="band sun hero"><div class="in"><div class="say"><h1>${n?`${n} card${n>1?'s':''} to recall`:all.length?'All caught up':'No topics switched on'}</h1>
  <p>${n?(due?`${due} due back today. The rest are new.`:'Answer in your head, then check. Two minutes or so.'):all.length?`Next cards come back ${next===1?'tomorrow':`in ${next} days`}. Play a game instead.`:'Pick a topic below to get cards.'}</p>
- ${n?'<button class="go" data-do="recall">Start recalling</button>':''}</div>${EL}</div></section>
+ ${n?'<button class="go" data-do="recall">Start recalling</button>':''}</div>${SIT}</div></section>
  <section class="band"><div class="in"><h2>Games</h2>
  <div class="game"><div><h3>Name that circuit</h3><p>See a diagram and name it. Miss one and it explains the circuit.</p><small>${S.cb?`Best: ${S.cb} of ${CIR.length}`:'Not played yet'}</small></div><button class="go" data-do="diagram">Play</button></div>
  <div class="game"><div><h3>Kirchhoff workout</h3><p>Use KCL and KVL to work out currents and voltages. New numbers every round.</p><small>${S.kb?`Best: ${S.kb} of ${KP.length}`:'Not played yet'}</small></div><button class="go" data-do="kirchhoff">Play</button></div>
