@@ -49,6 +49,9 @@ input[type=text]{display:block;width:100%;margin-top:6px;font:400 17px Rubik,sys
 .dia{width:100%;background:var(--bg);border-radius:26px;margin-bottom:12px;display:block;padding:8px}
 .dia path,.dia circle{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.dia path[fill]{fill:var(--soft)}.dia circle[fill]{fill:var(--bg)}.dia .dot{fill:var(--ink)}
 .dia text{fill:var(--ink);font:500 15px Rubik,system-ui,sans-serif}
+.dia .ask{fill:var(--pop);font-weight:700}
+.num{display:flex;gap:10px;align-items:center}.num input[type=text]{margin:0;flex:1}.num span{font-weight:500}
+#kh{margin-top:12px}.why ol{margin:0 0 10px;padding-left:22px;font-weight:500}.why li{padding:3px 0}
 .why{background:var(--bg);border-radius:20px;padding:18px;margin-bottom:12px}.why p{margin:0 0 10px}.why h2{margin:0 0 8px}.why .eq{font-weight:700;font-size:19px;color:var(--pop);margin:0}
 .pad{flex:1;min-height:360px;max-height:560px;width:100%;border-radius:26px;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:12px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 .pad svg{width:190px;height:190px}
@@ -122,7 +125,7 @@ const GAPS=[1,3,7,14,30,60], KEY='trunk1', $=s=>document.querySelector(s), app=$
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const day=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-let S={p:{},mine:[],off:[],best:0,rt:0,cb:0},live=0,timers=[],run=null;
+let S={p:{},mine:[],off:[],best:0,rt:0,cb:0,kb:0},live=0,timers=[],run=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const cards=()=>[...DECKS.flatMap(d=>d.cards.map(c=>({id:d.id+':'+c[0],deck:d.id,name:d.name,q:c[0],a:c[1]}))),...S.mine.map(c=>({...c,deck:'mine',name:'My cards'}))].filter(c=>!S.off.includes(c.deck));
@@ -154,6 +157,7 @@ function home(){
  ${n?'<button class="go" data-do="recall">Start recalling</button>':''}</div>${EL}</div></section>
  <section class="band"><div class="in"><h2>Games</h2>
  <div class="game"><div><h3>Name that circuit</h3><p>See a diagram and name it. Miss one and it explains the circuit.</p><small>${S.cb?`Best: ${S.cb} of ${CIR.length}`:'Not played yet'}</small></div><button class="go" data-do="diagram">Play</button></div>
+ <div class="game"><div><h3>Kirchhoff workout</h3><p>Use KCL and KVL to work out currents and voltages. New numbers every round.</p><small>${S.kb?`Best: ${S.kb} of ${KP.length}`:'Not played yet'}</small></div><button class="go" data-do="kirchhoff">Play</button></div>
  <div class="game"><div><h3>Unit circle dash</h3><p>Name the point before the minute runs out.</p><small>${S.best?`Best: ${S.best}`:'Not played yet'}</small></div><button class="go" data-do="circle">Play</button></div>
  <div class="game"><div><h3>Peanut or mouse</h3><p>Tap peanuts fast. Never tap the mouse.</p><small>${S.rt?`Best: ${S.rt} ms`:'Not played yet'}</small></div><button class="go" data-do="react">Play</button></div></div></section>
  <section class="band" style="background:var(--soft)"><div class="in"><h2>Your cards</h2><p>${known} of ${all.length} cards remembered for a week or more.</p>
@@ -162,7 +166,7 @@ function home(){
  ${S.mine.length?`<ul class="mine">${S.mine.map((c,i)=>`<li><span>${esc(c.q)}: ${esc(c.a)}</span><button class="link" data-del="${i}" aria-label="Delete ${esc(c.q)}">Delete</button></li>`).join('')}</ul>`:''}</div></section>
  <section class="band"><div class="in"><h2>What the research supports</h2>
  <p><b>Card recall: strong.</b> A review of ten study methods rated self-testing and spreading practice out as the two most useful. <a href="https://doi.org/10.1177/1529100612453266">Dunlosky and others, 2013</a></p>
- <p><b>Name that circuit and Unit circle dash: partly.</b> Both are self-testing, which is well supported, but these exact games haven't been studied. The one-minute clock is just for fun.</p>
+ <p><b>Name that circuit, Kirchhoff workout and Unit circle dash: partly.</b> All three are self-testing, which is well supported, but these exact games haven't been studied. The one-minute clock is just for fun.</p>
  <p><b>Peanut or mouse: weak beyond the game.</b> It measures your reaction time, and practice should make you better at it. A major review found little evidence that brain games improve everyday thinking. <a href="https://doi.org/10.1177/1529100616661983">Simons and others, 2016</a></p>
  <p>Progress is saved only in this browser on this device.</p></div></section>`;
 }
@@ -264,15 +268,79 @@ function nameIt(b){
  $('#ans').innerHTML=`<div class="why"><p>Not quite. You picked ${b.dataset.n}.</p><h2>${c.n}</h2><p><b>Type:</b> ${c.t}</p><p>${c.x}</p><p class="eq">${c.e}</p></div><button class="go" data-do="next" style="width:100%">Next circuit</button>`;
  $('[data-do=next]').focus({preventScroll:true});
 }
-const V={home,recall,circle,react,diagram};
+
+/* ---- Kirchhoff workout: one generator per problem type, easiest first. Units: V, mA, kΩ ---- */
+const ri=(a,b)=>a+(Math.random()*(b-a+1)|0),gcd=(a,b)=>b?gcd(b,a%b):a,lcm=(a,b)=>a*b/gcd(a,b),co=n=>n===1?'':n;
+const until=f=>{for(;;){const p=f();if(p)return p}};
+const ask1=(x,y,t,a='middle')=>`<text class="ask" x="${x}" y="${y}" text-anchor="${a}">${t}</text>`,val=(x,y,t,a)=>(t.includes('?')?ask1:lab)(x,y,t,a);
+const vs=(x,t,right)=>`<circle cx="${x}" cy="115" r="21"/><path d="M${x} 99v10M${x-5} 104h10M${x-5} 126h10"/>`+wire(x,94,x,40)+wire(x,136,x,190)+val(right?x+27:x-27,120,t,right?'start':'end');
+const rv=(x,n,t)=>wire(x,40,x,90)+resV(x,90,'')+wire(x,140,x,190)+val(x+16,111,n,'start')+val(x+16,130,t,'start');
+const top2=(x1,x2,rx,t)=>wire(x1,40,rx,40)+resH(rx,40,'')+wire(rx+50,40,x2,40)+val(rx+25,22,t);
+const head=(x,y,dx,dy)=>`<path d="M${x-9*dx-7*dy} ${y-9*dy-7*dx}L${x} ${y}L${x-9*dx+7*dy} ${y-9*dy+7*dx}"/>`;
+const par=(...x)=>wire(x[0],40,x[1],40)+wire(65,190,x[1],190)+gnd(x[2]??65,190);
+const KP=[
+ ()=>until(()=>{const n=['I₁','I₂','I₃','I₄'],din=n.map(()=>Math.random()<.5),v=n.map(()=>ri(1,12)),k=ri(0,3);let sum=0;v.forEach((x,i)=>{if(i!==k)sum+=din[i]?x:-x});
+  if(!sum||Math.abs(sum)>15)return;din[k]=sum<0;v[k]=Math.abs(sum);const a=n.filter((_,i)=>din[i]),b=n.filter((_,i)=>!din[i]);if(!a.length||!b.length)return;
+  const L=[[-1,0,85,98,'middle'],[0,-1,187,40,'start'],[1,0,265,98,'middle'],[0,1,187,190,'start']],t=i=>`${n[i]} = ${i===k?'?':v[i]+' mA'}`;
+  const known=f=>v.filter((_,i)=>i!==k&&din[i]===f),kin=known(true),kout=known(false),same=din[k]?kin:kout,oth=din[k]?kout:kin,so=oth.reduce((p,c)=>p+c,0);
+  return{law:'KCL',q:`Find ${n[k]}.`,u:'mA',ans:v[k],v:{din,v},d:dot(175,110)+L.map(([dx,dy,x,y,an],i)=>{const len=dx?130:90,m=din[i]?.5:.62,s=din[i]?-1:1;return wire(175,110,175+dx*len,110+dy*len)+head(175+dx*len*m,110+dy*len*m,dx*s,dy*s)+val(x,y,t(i),an)}).join(''),
+  hint:'Arrows toward the dot flow in, and arrows away flow out. Total in equals total out.',
+  how:[`In: ${a.join(' + ')}. Out: ${b.join(' + ')}.`,`${kin.concat(din[k]?[n[k]]:[]).join(' + ')} = ${kout.concat(din[k]?[]:[n[k]]).join(' + ')}`,...(same.length?[`${n[k]} = ${so}${same.map(x=>' − '+x).join('')} = ${v[k]} mA`]:[`${n[k]} = ${v[k]} mA`])]}}),
+ ()=>{const d=[ri(1,9),ri(1,9),ri(1,9)],V=d[0]+d[1]+d[2],k=ri(0,3),n=['V₁','V₂','V₃'],t=i=>`${n[i]} = ${i===k?'?':d[i]+' V'}`,o=[0,1,2].filter(i=>i!==k);
+  return{law:'KVL',q:k===3?'Find the source voltage Vs.':`Find ${n[k]}, the voltage dropped across that resistor.`,u:'V',ans:k===3?V:d[k],v:{d,V},
+  d:vs(65,k===3?'Vs?':V+' V')+top2(65,250,130,t(0))+wire(250,40,250,90)+resV(250,90,'')+wire(250,140,250,190)+val(267,120,t(1),'start')+wire(65,190,130,190)+resH(130,190,'')+wire(180,190,250,190)+val(155,217,t(2)),
+  hint:'Go once around the loop. The source voltage equals all the drops added together.',
+  how:['Around the loop: Vs = V₁ + V₂ + V₃',k===3?`Vs = ${d.join(' + ')}`:`${V} = ${n[k]} + ${o.map(i=>d[i]).join(' + ')}`,k===3?`Vs = ${V} V`:`${n[k]} = ${V} − ${o.map(i=>d[i]).join(' − ')} = ${d[k]} V`]}},
+ ()=>ser(0),()=>ser(1),
+ ()=>until(()=>{const a=ri(1,6),b=ri(1,6),V=lcm(a,b)*ri(1,4);if(a===b||V>36||V<4)return;const I=V/a+V/b;
+  return{law:'KCL',q:'How much current comes out of the source?',u:'mA',ans:I,v:{a,b,V},d:vs(65,V+' V')+par(65,250)+dot(160,40)+dot(160,190)+rv(160,'R₁',a+' kΩ')+rv(250,'R₂',b+' kΩ')+head(120,40,1,0)+ask1(113,24,'I = ?'),
+  hint:'Both resistors have the full source voltage across them. Find each current, then add them where they split.',
+  how:[`I₁ = V / R₁ = ${V} / ${a} = ${V/a} mA`,`I₂ = V / R₂ = ${V} / ${b} = ${V/b} mA`,`KCL at the top: I = ${V/a} + ${V/b} = ${I} mA`]}}),
+ ()=>{const I=ri(1,4),a=ri(1,5),b=ri(1,5),B=ri(2,9),A=B+I*(a+b);
+  return{law:'KVL',q:'Two sources push against each other. How much current flows?',u:'mA',ans:I,v:{I,a,b,A,B},d:vs(65,A+' V')+vs(275,B+' V',1)+top2(65,275,145,`R₁ = ${a} kΩ`)+wire(65,190,145,190)+resH(145,190,'')+wire(195,190,275,190)+lab(170,217,`R₂ = ${b} kΩ`),
+  hint:'Go around the loop. The second source works against the first, so subtract it.',
+  how:[`KVL: ${A} − ${B} = I · (R₁ + R₂)`,`${A-B} = I · ${a+b}`,`I = ${A-B} / ${a+b} = ${I} mA`]}},
+ ()=>until(()=>{const a=ri(1,6),b=ri(2,8),c=ri(2,8),A=ri(2,12),V=A+a*(A/b+A/c);if(!Number.isInteger(V)||V>40||b===c)return;const m=lcm(lcm(a,b),c),x=m/a,y=m/b,z=m/c;if(m>24)return;
+  return{law:'KCL',q:'Find Vₐ, the voltage at the dot marked A.',u:'V',ans:A,v:{a,b,c,A,V},d:vs(65,V+' V')+top2(65,265,95,`R₁ = ${a} kΩ`)+par(180,265,65)+dot(180,40)+ask1(180,24,'A')+dot(180,190)+rv(180,'R₂',b+' kΩ')+rv(265,'R₃',c+' kΩ'),
+  hint:'At A, the current in through R₁ equals the currents out through R₂ and R₃. Write each one with Ohm’s law.',
+  how:[`KCL at A: (${V} − Vₐ) / ${a} = Vₐ / ${b} + Vₐ / ${c}`,...(m>1?[`Multiply by ${m}: ${co(x)}(${V} − Vₐ) = ${co(y)}Vₐ + ${co(z)}Vₐ`]:[]),`${x*V} = ${x+y+z}Vₐ`,`Vₐ = ${x*V} / ${x+y+z} = ${A} V`]}}),
+ ()=>until(()=>{const a=ri(1,6),b=ri(1,6),c=ri(1,6),V=ri(4,24),W=ri(4,24),m=lcm(lcm(a,b),c),x=m/a,y=m/b,z=m/c,A=(x*V+y*W)/(x+y+z);if(!Number.isInteger(A)||V===W||m>12||m<2)return;
+  return{law:'KCL',q:'Two sources feed the dot marked A. Find its voltage, Vₐ.',u:'V',ans:A,v:{a,b,c,V,W,A},d:vs(65,V+' V')+vs(285,W+' V',1)+top2(65,175,90,`R₁ = ${a} kΩ`)+top2(175,285,210,`R₂ = ${b} kΩ`)+wire(65,190,285,190)+gnd(175,190)+dot(175,40)+ask1(175,24,'A')+dot(175,190)+rv(175,'R₃',c+' kΩ'),
+  hint:'Treat the currents through R₁ and R₂ as flowing into A, and the current through R₃ as flowing out. Write each one with Ohm’s law.',
+  how:[`KCL at A: (${V} − Vₐ) / ${a} + (${W} − Vₐ) / ${b} = Vₐ / ${c}`,`Multiply by ${m}: ${co(x)}(${V} − Vₐ) + ${co(y)}(${W} − Vₐ) = ${co(z)}Vₐ`,`${x*V} + ${y*W} = ${x+y+z}Vₐ`,`Vₐ = ${x*V+y*W} / ${x+y+z} = ${A} V`]}})];
+function ser(volt){const a=ri(1,6),b=ri(1,6),I=ri(1,5),V=I*(a+b);
+ return{law:'KVL',q:volt?'Find V₂, the voltage across R₂.':'How much current flows around the loop?',u:volt?'V':'mA',ans:volt?I*b:I,v:{a,b,I,V,volt},d:vs(65,V+' V')+top2(65,250,130,`R₁ = ${a} kΩ`)+rv(250,'R₂',b+' kΩ')+wire(65,190,250,190),
+ hint:volt?'Find the loop current first. The same current flows through both resistors.':'The source voltage equals the drops across R₁ and R₂, and the same current flows through both.',
+ how:[`KVL: ${V} = I · ${a} + I · ${b} = I · ${a+b}`,`I = ${V} / ${a+b} = ${I} mA`,...(volt?[`V₂ = I · R₂ = ${I} · ${b} = ${I*b} V`]:[])]}}
+function kirchhoff(){run={q:KP.map((_,k)=>k),i:0,ok:0,miss:new Set};work()}
+function work(){
+ const k=run.q[run.i];run.lock=false;run.tries=0;
+ if(k===undefined){const nb=run.ok>(S.kb||0);if(nb){S.kb=run.ok;save()}
+  return stage('Done','',`<div class="card"><p class="big">${run.ok}/${KP.length}</p><b>solved first try</b><p style="margin:16px auto 0">${nb?'New best. ':''}The next round has new numbers.</p></div><div class="two"><button data-do="kirchhoff">Play again</button><button class="go" data-do="home">Finish</button></div>`)}
+ const p=run.p=KP[k]();
+ stage(`${run.i+1} of ${run.q.length}`,`Score ${run.ok}`,`<svg class="dia" viewBox="0 -5 350 235" role="img" aria-label="Circuit diagram for the question below">${p.d}</svg><div id="ans"><p class="msg">${p.q}</p><form id="kf" novalidate><div class="num"><input type="text" id="kv" inputmode="decimal" autocomplete="off" aria-label="Your answer in ${p.u}" aria-describedby="kh"><span>${p.u}</span><button class="go">Check</button></div></form><p id="kh" class="msg" aria-live="polite"></p><button class="link" data-do="how">Show me how</button></div>`);
+}
+function check(){
+ if(run.lock)return;const x=parseFloat($('#kv').value.replace(',','.').replace('−','-')),p=run.p;
+ if(!Number.isFinite(x)){$('#kh').textContent='Type a number first.';return}
+ if(Math.abs(x-p.ans)<=.01*Math.abs(p.ans)+1e-9){run.lock=true;const first=!run.tries&&!run.miss.has(run.q[run.i]);if(first)run.ok++;$('#kh').textContent='Correct';$('#kv').blur();return later(()=>{run.i++;work();scrollTo(0,0)},800)}
+ if(run.tries++)return how(`Not quite. You put ${x} ${p.u}.`);
+ $('#kh').textContent=`Not yet. ${p.hint}`;$('#kv').select();
+}
+function how(m){
+ const p=run.p,k=run.q[run.i];run.lock=true;if(!run.miss.has(k)){run.miss.add(k);run.q.push(k)}
+ $('#ans').innerHTML=`<div class="why">${m?`<p>${m}</p>`:''}<h2>${p.ans} ${p.u}</h2><p><b>${p.law==='KCL'?'Kirchhoff’s current law':'Kirchhoff’s voltage law'}:</b> ${p.law==='KCL'?'the current into a point equals the current out.':'the voltages around any loop add up to zero.'}</p><ol>${p.how.map(h=>`<li>${h}</li>`).join('')}</ol><p style="margin:0">You’ll get another like this, with new numbers, at the end.</p></div><button class="go" data-do="nextk" style="width:100%">Next problem</button>`;
+ $('[data-do=nextk]').focus({preventScroll:true});
+}
+const V={home,recall,circle,react,diagram,kirchhoff};
 function route(){halt();(V[location.hash.slice(1)]||home)();scrollTo(0,0)}
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.c)return pickPoint(b);
  if(b.dataset.n)return nameIt(b);
  if(b.dataset.del){const c=S.mine.splice(+b.dataset.del,1)[0];delete S.p[c.id];save();return home()}
- const d=b.dataset.do;if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}});
+ const d=b.dataset.do;if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}else if(d==='nextk'){run.i++;work();scrollTo(0,0)}else if(d==='how'&&!run.lock)how('')});
 app.addEventListener('change',e=>{const d=e.target.dataset.deck;if(!d)return;S.off=e.target.checked?S.off.filter(x=>x!==d):[...S.off,d];save();const y=scrollY;home();scrollTo(0,y);$('#d-'+d)?.focus({preventScroll:true})});
-app.addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim(),a=$('#a').value.trim();if(!q||!a)return;S.mine.push({id:'mine:'+Date.now(),q,a});save();const y=scrollY;home();scrollTo(0,y);$('#q').focus({preventScroll:true})});
+app.addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='kf')return check();const q=$('#q').value.trim(),a=$('#a').value.trim();if(!q||!a)return;S.mine.push({id:'mine:'+Date.now(),q,a});save();const y=scrollY;home();scrollTo(0,y);$('#q').focus({preventScroll:true})});
 addEventListener('hashchange',route);
 const start=d=>{try{const s=JSON.parse(localStorage.getItem(KEY));if(s)S={...S,...s}}catch{}if(d?.S)S={...S,...d.S};route()};
 window.claude?.hot?.snapshot?.(()=>({S}));
