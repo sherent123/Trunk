@@ -64,11 +64,7 @@ const DECKS=[
   ['1 + tan²θ = ?','sec²θ'],['sin(2θ) = ?','2 sin θ cos θ'],['cos(2θ), using both sine and cosine','cos²θ − sin²θ'],
   ['sin(A + B) = ?','sin A cos B + cos A sin B'],['cos(A + B) = ?','cos A cos B − sin A sin B'],
   ['Degrees to radians: multiply by…','π / 180'],['Period of y = sin(bx), b > 0','2π / b'],
-  ['Quadratic formula','x = (−b ± √(b² − 4ac)) / 2a'],['log(xy) = ?','log x + log y'],['Law of cosines: c² = ?','a² + b² − 2ab cos C']]},
- {id:'his',name:'US history since 1877',cards:[
-  ['Year Reconstruction ended','1877'],['Year of the Spanish–American War','1898'],['Amendment that gave women the vote, and its year','19th Amendment, 1920'],
-  ['Year of the stock market crash that opened the Great Depression','1929'],['Date of the attack on Pearl Harbor','December 7, 1941'],
-  ['Case that ruled school segregation unconstitutional, and its year','Brown v. Board of Education, 1954'],['Year the Civil Rights Act banned segregation in public places','1964'],['Year of the first Moon landing','1969']]}];
+  ['Quadratic formula','x = (−b ± √(b² − 4ac)) / 2a'],['log(xy) = ?','log x + log y'],['Law of cosines: c² = ?','a² + b² − 2ab cos C']]}];
 const GAPS=[1,3,7,14,30,60], KEY='trunk1', $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
