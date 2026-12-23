@@ -59,6 +59,29 @@ summary{min-height:44px;cursor:pointer;font-weight:500;padding-block:10px}
 {
 /* ---- CONTENT: add a topic here and it appears in the app ---- */
 const DECKS=[
+ {id:'cir',name:'Circuits',cards:[
+  ["Ohm's law", "V = IR"],
+  ["Power, from voltage and current", "P = VI"],
+  ["Power, from current and resistance", "P = I²R"],
+  ["Power, from voltage and resistance", "P = V² / R"],
+  ["Voltage division: voltage across R₁, with R₁ and R₂ in series", "V₁ = Vs · R₁ / (R₁ + R₂)"],
+  ["Current division: current through R₁, with R₁ and R₂ in parallel", "I₁ = Is · R₂ / (R₁ + R₂)"],
+  ["Resistors in series", "Add them: R = R₁ + R₂ + …"],
+  ["Resistors in parallel", "1/R = 1/R₁ + 1/R₂ + …"],
+  ["Two resistors in parallel, shortcut", "R = R₁R₂ / (R₁ + R₂)"],
+  ["Capacitors in series", "1/C = 1/C₁ + 1/C₂ + …"],
+  ["Capacitors in parallel", "Add them: C = C₁ + C₂ + …"],
+  ["Inductors in series (no mutual coupling)", "Add them: L = L₁ + L₂ + …"],
+  ["Inductors in parallel (no mutual coupling)", "1/L = 1/L₁ + 1/L₂ + …"],
+  ["Which one combines the opposite way to resistors: capacitors or inductors?", "Capacitors"],
+  ["Angular frequency ω, from frequency f", "ω = 2πf"],
+  ["Frequency f, from period T", "f = 1 / T"],
+  ["Energy stored in a capacitor, in joules", "W = ½CV²"],
+  ["Energy stored in an inductor, in joules", "W = ½LI²"],
+  ["What is a node?", "A point where two or more elements connect"],
+  ["What is a branch?", "A single element, such as a resistor or a source, between two nodes"],
+  ["What is a loop?", "Any closed path in a circuit"],
+  ["Branches b, nodes n and independent loops l: how are they related?", "b = l + n − 1"]]},
  {id:'pre',name:'Precalculus',cards:[
   ['Pythagorean identity','sin²θ + cos²θ = 1'],['tan θ in terms of sine and cosine','sin θ / cos θ'],
   ['1 + tan²θ = ?','sec²θ'],['sin(2θ) = ?','2 sin θ cos θ'],['cos(2θ), using both sine and cosine','cos²θ − sin²θ'],
