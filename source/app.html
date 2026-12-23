@@ -1,6 +1,6 @@
 <title>Trunk memory trainer</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="claude:search" content="A phone-sized memory and reaction app. You recall flashcards that come back on a spaced schedule, race a one-minute unit circle game, and test reaction time by tapping peanuts but not mice. Always dark: deep violet with yellow buttons and a big violet elephant. Also known as spaced repetition, flashcards, brain training or go/no-go game.">
+<meta name="claude:search" content="A phone-sized memory and reaction app. You recall flashcards that come back on a spaced schedule, name circuit diagrams, race a one-minute unit circle game, and test reaction time by tapping peanuts but not mice. Always dark: deep violet with yellow buttons and a big violet elephant. Also known as spaced repetition, flashcards, brain training or go/no-go game.">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700&display=swap" rel="stylesheet">
 <style>
 :root{color-scheme:dark;--sun:light-dark(#ffc917,#241a4d);--bg:light-dark(#fff,#150f30);--ink:light-dark(#1b1436,#fff6d9);--soft:light-dark(#fff1bd,#30245f);--pop:light-dark(#4a2bff,#ffc917);--onpop:light-dark(#fff,#1b1436);--bad:light-dark(#b3123f,#ff9db5)}
@@ -41,6 +41,10 @@ input[type=text]{display:block;width:100%;margin-top:6px;font:400 17px Rubik,sys
 .two button{background:var(--bg);min-height:60px;padding:10px 6px}
 .two button.go,.two button.right{background:var(--pop);color:var(--onpop)}.two button.wrong{color:var(--bad);text-decoration:line-through}
 .circle{width:100%;max-width:360px;margin:0 auto 8px;display:block}
+.dia{width:100%;background:var(--bg);border-radius:26px;margin-bottom:12px;display:block;padding:8px}
+.dia path,.dia circle{fill:none;stroke:var(--ink);stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round}.dia path[fill]{fill:var(--soft)}.dia circle[fill]{fill:var(--bg)}.dia .dot{fill:var(--ink)}
+.dia text{fill:var(--ink);font:500 15px Rubik,system-ui,sans-serif}
+.why{background:var(--bg);border-radius:20px;padding:18px;margin-bottom:12px}.why p{margin:0 0 10px}.why h2{margin:0 0 8px}.why .eq{font-weight:700;font-size:19px;color:var(--pop);margin:0}
 .pad{flex:1;min-height:360px;max-height:560px;width:100%;border-radius:26px;background:var(--bg);display:grid;place-content:center;justify-items:center;gap:12px;font-size:22px;touch-action:none;user-select:none;-webkit-user-select:none}
 .pad svg{width:190px;height:190px}
 .msg{min-height:28px;font-weight:500;text-align:center;margin:0 auto 8px}
@@ -112,7 +116,7 @@ const GAPS=[1,3,7,14,30,60], KEY='trunk1', $=s=>document.querySelector(s), app=$
 const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const day=()=>{const d=new Date;return Math.round(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())/864e5)};
-let S={p:{},mine:[],off:[],best:0,rt:0},live=0,timers=[],run=null;
+let S={p:{},mine:[],off:[],best:0,rt:0,cb:0},live=0,timers=[],run=null;
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 const later=(f,ms)=>timers.push(setTimeout(f,ms));
 const cards=()=>[...DECKS.flatMap(d=>d.cards.map(c=>({id:d.id+':'+c[0],deck:d.id,name:d.name,q:c[0],a:c[1]}))),...S.mine.map(c=>({...c,deck:'mine',name:'My cards'}))].filter(c=>!S.off.includes(c.deck));
@@ -143,6 +147,7 @@ function home(){
  <p>${n?(due?`${due} due back today. The rest are new.`:'Answer in your head, then check. Two minutes or so.'):all.length?`Next cards come back ${next===1?'tomorrow':`in ${next} days`}. Play a game instead.`:'Pick a topic below to get cards.'}</p>
  ${n?'<button class="go" data-do="recall">Start recalling</button>':''}</div>${EL}</div></section>
  <section class="band"><div class="in"><h2>Games</h2>
+ <div class="game"><div><h3>Name that circuit</h3><p>See a diagram and name it. Miss one and it explains the circuit.</p><small>${S.cb?`Best: ${S.cb} of ${CIR.length}`:'Not played yet'}</small></div><button class="go" data-do="diagram">Play</button></div>
  <div class="game"><div><h3>Unit circle dash</h3><p>Name the point before the minute runs out.</p><small>${S.best?`Best: ${S.best}`:'Not played yet'}</small></div><button class="go" data-do="circle">Play</button></div>
  <div class="game"><div><h3>Peanut or mouse</h3><p>Tap peanuts fast. Never tap the mouse.</p><small>${S.rt?`Best: ${S.rt} ms`:'Not played yet'}</small></div><button class="go" data-do="react">Play</button></div></div></section>
  <section class="band" style="background:var(--soft)"><div class="in"><h2>Your cards</h2><p>${known} of ${all.length} cards remembered for a week or more.</p>
@@ -151,7 +156,7 @@ function home(){
  ${S.mine.length?`<ul class="mine">${S.mine.map((c,i)=>`<li><span>${esc(c.q)}: ${esc(c.a)}</span><button class="link" data-del="${i}" aria-label="Delete ${esc(c.q)}">Delete</button></li>`).join('')}</ul>`:''}</div></section>
  <section class="band"><div class="in"><h2>What the research supports</h2>
  <p><b>Card recall: strong.</b> A review of ten study methods rated self-testing and spreading practice out as the two most useful. <a href="https://doi.org/10.1177/1529100612453266">Dunlosky and others, 2013</a></p>
- <p><b>Unit circle dash: partly.</b> It is self-testing, which is well supported. The one-minute clock is just for fun.</p>
+ <p><b>Name that circuit and Unit circle dash: partly.</b> Both are self-testing, which is well supported, but these exact games haven't been studied. The one-minute clock is just for fun.</p>
  <p><b>Peanut or mouse: weak beyond the game.</b> It measures your reaction time, and practice should make you better at it. A major review found little evidence that brain games improve everyday thinking. <a href="https://doi.org/10.1177/1529100616661983">Simons and others, 2016</a></p>
  <p>Progress is saved only in this browser on this device.</p></div></section>`;
 }
@@ -213,12 +218,53 @@ function reactEnd(){
  const t=[...run.t].sort((a,b)=>a-b),mid=t.length?Math.round((t[(t.length-1)>>1]+t[t.length>>1])/2):0,clean=!run.hit&&!run.miss,nb=clean&&mid&&(!S.rt||mid<S.rt);if(nb){S.rt=mid;save()}
  stage('Done','',`<div class="card"><p class="big">${mid||'–'}</p><b>ms, your middle time</b><p style="margin:16px auto 0">${nb?'New best. ':''}${clean?'No mistakes.':`Mice tapped: ${run.hit}. Peanuts missed: ${run.miss}. Only a clean round counts as a best.`}</p></div><div class="two"><button data-do="react">Play again</button><button class="go" data-do="home">Finish</button></div>`);
 }
-const V={home,recall,circle,react};
+
+/* ---- Name that circuit: small drawing kit, then one entry per circuit ---- */
+const wire=(...p)=>`<path d="M${p.join(' ')}"/>`,lab=(x,y,t,a='middle')=>`<text x="${x}" y="${y}" text-anchor="${a}">${t}</text>`;
+const dot=(x,y)=>`<circle class="dot" cx="${x}" cy="${y}" r="4"/>`,term=(x,y,t)=>`<circle cx="${x}" cy="${y}" r="5" fill="var(--bg)"/>`+lab(x,y-13,t);
+const gnd=(x,y)=>`<path d="M${x} ${y}v10M${x-14} ${y+10}h28M${x-9} ${y+16}h18M${x-4} ${y+22}h8"/>`;
+const resH=(x,y,t,b)=>`<path d="M${x} ${y}l4-9 8 18 8-18 8 18 8-18 8 18 6-9"/>`+lab(x+25,b?y+27:y-15,t),resV=(x,y,t)=>`<path d="M${x} ${y}l9 4-18 8 18 8-18 8 18 8-18 8 9 6"/>`+lab(x+17,y+31,t,'start');
+const capH=(x,y,t)=>`<path d="M${x} ${y}h21M${x+21} ${y-13}v26M${x+29} ${y-13}v26M${x+29} ${y}h21"/>`+lab(x+25,y-18,t),capV=(x,y,t)=>`<path d="M${x} ${y}v21M${x-13} ${y+21}h26M${x-13} ${y+29}h26M${x} ${y+29}v21"/>`+lab(x+20,y+31,t,'start');
+const amp=flip=>`<path d="M190 85V175L265 130Z" fill="var(--soft)"/><path d="${flip?'M197 150h12M197 110h12M203 104v12':'M197 110h12M197 150h12M203 144v12'}"/>`+wire(265,130,315,130)+dot(284,130)+term(320,130,'Vout');
+const plus=wire(190,150,165,150,165,178)+gnd(165,178);
+const fb=z=>dot(165,110)+wire(165,110,165,z?20:45)+wire(284,130,284,z?20:45)+(z?wire(165,20,200,20)+capH(200,20,'C')+wire(250,20,284,20)+dot(165,65)+dot(284,65)+wire(165,65,200,65)+resH(200,65,'Rf')+wire(250,65,284,65):wire(165,45,200,45)+resH(200,45,'Rf')+wire(250,45,284,45));
+const inR=wire(25,110,65,110)+resH(65,110,'Rin')+wire(115,110,190,110)+term(20,110,'Vin'),inCR=wire(25,110,42,110)+capH(42,110,'C')+resH(97,110,'Rin')+wire(92,110,97,110)+wire(147,110,190,110)+term(20,110,'Vin');
+const shunt=(a,b)=>wire(35,60,95,60)+a+wire(145,60,285,60)+dot(215,60)+wire(215,60,215,90)+b+wire(215,140,215,165)+gnd(215,165)+term(30,60,'Vin')+term(290,60,'Vout');
+const CIR=[
+ {n:'Inverting amplifier',g:1,t:'Op amp amplifier',d:inR+amp()+plus+fb(),x:'The input goes through Rin to the − input, and the + input is grounded. Rf feeds the output back to the − input. The output is bigger or smaller by Rf / Rin, and flipped in sign.',e:'Vout = −(Rf / Rin) · Vin'},
+ {n:'Non-inverting amplifier',g:1,t:'Op amp amplifier',d:wire(25,110,190,110)+term(20,110,'Vin')+amp(1)+wire(190,150,165,150,165,205,200,205)+dot(165,205)+resH(200,205,'Rf')+wire(250,205,284,205,284,130)+wire(165,205,140,205)+resH(90,205,'Rg')+wire(90,205,65,205)+gnd(65,205),x:'The input goes straight to the + input, so the output keeps the same sign. Rf and Rg feed part of the output back to the − input. The gain is always 1 or more.',e:'Vout = (1 + Rf / Rg) · Vin'},
+ {n:'Voltage follower',g:1,t:'Op amp buffer',d:wire(25,110,190,110)+term(20,110,'Vin')+amp(1)+wire(190,150,165,150,165,205,284,205,284,130),x:'The output is wired straight back to the − input with no resistors, so the output copies the input. It draws almost no current from the source, which makes it a good buffer between two circuits.',e:'Vout = Vin'},
+ {n:'Summing amplifier',g:1,t:'Op amp amplifier',d:wire(25,75,50,75)+resH(50,75,'R₁')+wire(100,75,125,75,125,150,100,150)+resH(50,150,'R₂')+wire(25,150,50,150)+term(20,75,'V₁')+term(20,150,'V₂')+dot(125,110)+wire(125,110,190,110)+amp()+plus+fb(),x:'Two or more inputs each have their own resistor, and they all meet at the − input. Their currents add there and flow through Rf, so the output is a flipped, weighted sum of the inputs.',e:'Vout = −Rf · (V₁ / R₁ + V₂ / R₂)'},
+ {n:'Difference amplifier',g:1,t:'Op amp amplifier',d:wire(25,110,65,110)+resH(65,110,'R₁')+wire(115,110,190,110)+term(20,110,'V₁')+wire(25,150,65,150)+resH(65,150,'R₁',1)+wire(115,150,190,150)+`<circle cx="20" cy="150" r="5" fill="var(--bg)"/>`+lab(20,175,'V₂')+dot(165,150)+wire(165,150,165,162)+resV(165,162,'R₂')+gnd(165,212)+amp()+fb().replace('Rf','R₂'),x:'There is an input on each side: V₁ goes to the − input and V₂ goes to the + input. With matched resistor pairs, anything the two inputs share cancels, and only their difference is amplified.',e:'Vout = (R₂ / R₁) · (V₂ − V₁)'},
+ {n:'Inverting low-pass filter',g:1,t:'Active filter (op amp)',d:inR+amp()+plus+fb(1),x:'It is an inverting amplifier with a capacitor in parallel with Rf. At high frequencies the capacitor acts like a short across Rf, so the gain drops. Low frequencies pass with a gain of −Rf / Rin.',e:'ωc = 1 / (Rf · C)'},
+ {n:'Inverting high-pass filter',g:1,t:'Active filter (op amp)',d:inCR+amp()+plus+fb(),x:'It is an inverting amplifier with a capacitor in series with Rin. At low frequencies the capacitor acts like an open circuit and blocks the input. High frequencies pass with a gain of −Rf / Rin.',e:'ωc = 1 / (Rin · C)'},
+ {n:'Inverting band-pass filter',g:1,t:'Active filter (op amp)',d:inCR.replace('>C<','>C₁<')+amp()+plus+fb(1).replace('>C<','>C₂<'),x:'It has both capacitors. C₁ in series with Rin blocks low frequencies, and C₂ in parallel with Rf cuts high ones. Only the band between the two cutoffs gets through.',e:'ω₁ = 1 / (Rin · C₁),  ω₂ = 1 / (Rf · C₂)'},
+ {n:'Voltage divider',g:2,t:'Passive resistor circuit',d:shunt(resH(95,60,'R₁'),resV(215,90,'R₂')),x:'Two resistors in series share the input voltage. The output is taken across R₂, so it is a fixed fraction of the input at every frequency.',e:'Vout = Vin · R₂ / (R₁ + R₂)'},
+ {n:'Current divider',g:2,t:'Passive resistor circuit',d:`<circle cx="60" cy="110" r="22"/><path d="M60 122V98M54 105l6-8 6 8"/>`+lab(28,115,'Is')+wire(60,88,60,45,260,45,260,85)+wire(160,45,160,85)+dot(160,45)+resV(160,85,'R₁')+resV(260,85,'R₂')+wire(160,135,160,175)+wire(260,135,260,175,60,175,60,132)+dot(160,175)+gnd(160,175),x:'A current source feeds two resistors in parallel. The current splits between them, and the smaller resistor takes the larger share.',e:'I₁ = Is · R₂ / (R₁ + R₂)'},
+ {n:'RC low-pass filter',g:2,t:'Passive filter',d:shunt(resH(95,60,'R'),capV(215,90,'C')),x:'The resistor is in series and the output is taken across the capacitor. At high frequencies the capacitor acts like a short to ground, so only low frequencies reach the output.',e:'ωc = 1 / (RC)'},
+ {n:'RC high-pass filter',g:2,t:'Passive filter',d:shunt(capH(95,60,'C'),resV(215,90,'R')),x:'The capacitor is in series and the output is taken across the resistor. At low frequencies the capacitor acts like an open circuit, so only high frequencies reach the output.',e:'ωc = 1 / (RC)'}];
+function diagram(){run={q:shuf(CIR),i:0,ok:0,seen:new Set,miss:[]};draw()}
+function draw(){
+ const c=run.q[run.i];run.lock=false;
+ if(!c){const nb=run.ok>(S.cb||0);if(nb){S.cb=run.ok;save()}
+  return stage('Done','',`<div class="card"><p class="big">${run.ok}/${CIR.length}</p><b>named first time</b>${run.miss.length?`<p style="margin:16px auto 0">Look again at: ${run.miss.join(', ')}.</p>`:'<p style="margin:16px auto 0">A clean sweep.</p>'}</div><div class="two"><button data-do="diagram">Play again</button><button class="go" data-do="home">Finish</button></div>`)}
+ const names=shuf([c,...shuf(CIR.filter(o=>o.g===c.g&&o!==c)).slice(0,3)]);
+ stage(`${run.i+1} of ${run.q.length}`,`Score ${run.ok}`,`<svg class="dia" viewBox="0 -20 350 265" role="img" aria-label="Circuit diagram">${c.d}</svg><div id="ans" aria-live="polite"><p class="msg">What is this circuit?</p><div class="two">${names.map(o=>`<button data-n="${o.n}">${o.n}</button>`).join('')}</div></div>`);
+}
+function nameIt(b){
+ if(run.lock)return;run.lock=true;const c=run.q[run.i],ok=b.dataset.n===c.n,first=!run.seen.has(c.n);run.seen.add(c.n);
+ if(ok){if(first)run.ok++;b.classList.add('right');$('#ans .msg').textContent='Correct';return later(()=>{run.i++;draw()},700)}
+ if(first)run.miss.push(c.n);run.q.splice(run.i+4,0,c);
+ $('#ans').innerHTML=`<div class="why"><p>Not quite. You picked ${b.dataset.n}.</p><h2>${c.n}</h2><p><b>Type:</b> ${c.t}</p><p>${c.x}</p><p class="eq">${c.e}</p></div><button class="go" data-do="next" style="width:100%">Next circuit</button>`;
+ $('[data-do=next]').focus({preventScroll:true});
+}
+const V={home,recall,circle,react,diagram};
 function route(){halt();(V[location.hash.slice(1)]||home)();scrollTo(0,0)}
 app.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.c)return pickPoint(b);
+ if(b.dataset.n)return nameIt(b);
  if(b.dataset.del){const c=S.mine.splice(+b.dataset.del,1)[0];delete S.p[c.id];save();return home()}
- const d=b.dataset.do;if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo()});
+ const d=b.dataset.do;if(V[d])go(d);else if(d==='show')ask(true);else if(d==='got')grade(true);else if(d==='miss')grade(false);else if(d==='undo')undo();else if(d==='next'){run.i++;draw();scrollTo(0,0)}});
 app.addEventListener('change',e=>{const d=e.target.dataset.deck;if(!d)return;S.off=e.target.checked?S.off.filter(x=>x!==d):[...S.off,d];save();const y=scrollY;home();scrollTo(0,y);$('#d-'+d)?.focus({preventScroll:true})});
 app.addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim(),a=$('#a').value.trim();if(!q||!a)return;S.mine.push({id:'mine:'+Date.now(),q,a});save();const y=scrollY;home();scrollTo(0,y);$('#q').focus({preventScroll:true})});
 addEventListener('hashchange',route);
